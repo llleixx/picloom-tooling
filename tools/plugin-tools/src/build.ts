@@ -1,56 +1,47 @@
-import { mkdir, rm } from "node:fs/promises";
-import { resolve } from "node:path";
+import { lstat, mkdir, readFile, readdir, rm } from "node:fs/promises";
+import { isBuiltin } from "node:module";
+import { relative, resolve } from "node:path";
 import { strToU8, zipSync } from "fflate";
-export async function buildPlugin() {
-  const manifest = await Bun.file("plugin.json").json();
+import { assetPath, type PluginManifest } from "@picloom/package-rules";
+import { validatePluginManifest } from "@picloom/package-rules/validate";
 
-  if (
-    !manifest ||
-    typeof manifest !== "object" ||
-    Array.isArray(manifest) ||
-    typeof manifest.id !== "string" ||
-    !/^[a-z][a-z0-9._-]{0,99}$/.test(manifest.id) ||
-    manifest.id.startsWith("builtin.") ||
-    typeof manifest.version !== "string" ||
-    !/^[0-9][a-zA-Z0-9.+-]{0,63}$/.test(manifest.version)
-  )
-    throw Error("Invalid plugin.json identity");
-  const output = resolve("dist", `${manifest.id}-${manifest.version}.zip`);
-  await rm(output, { force: true });
-  if (
-    !["path", "storage", "processor"].includes(manifest.kind) ||
-    manifest.apiVersion !== 1 ||
-    (manifest.author !== undefined &&
-      (typeof manifest.author !== "string" ||
-        !manifest.author.trim() ||
-        manifest.author.length > 200)) ||
-    typeof manifest.entry !== "string" ||
-    !manifest.entry.endsWith(".js") ||
-    /[\\:<>"|?*\x00-\x1f]/.test(manifest.entry) ||
-    manifest.entry
-      .split("/")
-      .some(
-        (part: string) =>
-          !part ||
-          part === "." ||
-          part === ".." ||
-          /[. ]$/.test(part) ||
-          /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(part),
-      )
-  )
-    throw Error(
-      "Invalid plugin.json: check kind, apiVersion, author and entry path",
-    );
-  if (manifest.author !== undefined) manifest.author = manifest.author.trim();
-  if (manifest.entry !== "index.js")
-    throw Error(
-      "Plugin tools require src/index.ts to build index.js; this is a tool convention, not a plugin protocol restriction",
-    );
+const MAX_EXPANDED_BYTES = 50 * 1024 * 1024;
+const MAX_ZIP_BYTES = 20 * 1024 * 1024;
+const MAX_ENTRIES = 512;
+
+async function cleanArchiveOutputs() {
+  try {
+    for (const entry of await readdir("dist")) {
+      if (entry.endsWith(".zip")) {
+        await rm(resolve("dist", entry), { force: true });
+      }
+    }
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
+  }
+}
+
+function assertSelfContainedBundle(code: string, label: string) {
+  const imports = new Bun.Transpiler({
+    loader: "js",
+    target: "bun",
+  }).scanImports(code);
+  for (const item of imports) {
+    if (
+      item.path !== "bun" &&
+      !item.path.startsWith("bun:") &&
+      !isBuiltin(item.path)
+    ) {
+      throw new Error(`Unbundled runtime import in ${label}: ${item.path}`);
+    }
+  }
+}
+
+async function bundleEntry(entrypoint: string, label: string): Promise<string> {
   const build = await Bun.build({
-    entrypoints: ["src/index.ts"],
+    entrypoints: [entrypoint],
     target: "bun",
     format: "esm",
-    naming: "index.js",
     plugins: [
       {
         name: "host-sharp",
@@ -65,49 +56,168 @@ export async function buildPlugin() {
     ],
   });
   if (!build.success) throw new Error(build.logs.join("\n"));
-  if (build.outputs.length !== 1 || build.outputs[0]?.kind !== "entry-point")
+  if (build.outputs.length !== 1 || build.outputs[0]?.kind !== "entry-point") {
     throw new Error(
-      "This template packages one JavaScript entry only; additional assets need explicit packaging",
+      `${label} must compile to a single JavaScript bundle without external chunks`,
     );
-  const code = await build.outputs[0].text();
-  // Bundling must leave only Bun/Node builtins. Do not ship unresolved packages/assets.
-  const imports = new Bun.Transpiler({
-    loader: "js",
-    target: "bun",
-  }).scanImports(code);
-  const { isBuiltin } = await import("node:module");
-  for (const item of imports) {
-    if (
-      item.path !== "bun" &&
-      !item.path.startsWith("bun:") &&
-      !isBuiltin(item.path)
-    )
-      throw new Error(`Unbundled runtime import: ${item.path}`);
   }
-  // Evaluate the developer's own entry to catch a mismatched/missing default export.
-  // Keep plugin top-level code free of network requests and other side effects.
-  const { default: definition } = await import(
+  const code = await build.outputs[0].text();
+  assertSelfContainedBundle(code, label);
+  return code;
+}
+
+async function scanFiles(root: string): Promise<string[]> {
+  const st = await lstat(root);
+  if (st.isSymbolicLink())
+    throw new Error(`Do not package symbolic links: ${root}`);
+  const out: string[] = [];
+  for (const name of await readdir(root)) {
+    const full = resolve(root, name);
+    const childStat = await lstat(full);
+    if (childStat.isSymbolicLink())
+      throw new Error(`Do not package symbolic links: ${full}`);
+    if (childStat.isDirectory()) out.push(...(await scanFiles(full)));
+    else if (childStat.isFile()) out.push(full);
+    else throw new Error(`Unsupported file type: ${full}`);
+  }
+  return out;
+}
+
+function assertRuntimeModule(manifest: PluginManifest, mod: any) {
+  if (!mod || typeof mod !== "object")
+    throw new Error("Plugin must export a runtime module via definePlugin()");
+  const checkHooks = (desc: any, where: string) => {
+    if (!desc || typeof desc.createInstance !== "function")
+      throw new Error(`Missing createInstance() function on ${where}`);
+    for (const optionalHook of ["validateConfig", "migrateConfig"] as const) {
+      if (
+        desc[optionalHook] !== undefined &&
+        typeof desc[optionalHook] !== "function"
+      )
+        throw new Error(`Invalid ${optionalHook} on ${where}: expected function`);
+    }
+  };
+  if (manifest.kind === "processor") {
+    for (const stage of Object.keys(manifest.stages)) {
+      checkHooks(mod.stages?.[stage], `stages.${stage}`);
+    }
+  } else {
+    checkHooks(mod, manifest.kind);
+  }
+}
+
+async function compileAndValidate() {
+  if (!(await Bun.file("src/index.ts").exists())) {
+    throw new Error("Expected plugin source entry at src/index.ts");
+  }
+
+  const workerBundles = new Map<string, Uint8Array>();
+  if (await lstat("src/workers").then((s) => s.isDirectory(), () => false)) {
+    for (const file of (await readdir("src/workers")).sort()) {
+      if (!file.endsWith(".ts") || file.endsWith(".d.ts")) continue;
+      const workerRel = `workers/${file.slice(0, -3)}.js`;
+      if (!assetPath(workerRel))
+        throw new Error(`Invalid worker file name: ${file}`);
+      const workerCode = await bundleEntry(`src/workers/${file}`, workerRel);
+      workerBundles.set(workerRel, strToU8(workerCode));
+    }
+  }
+
+  const code = await bundleEntry("src/index.ts", "src/index.ts");
+  const evaluated = await import(
     `data:text/javascript;base64,${Buffer.from(code).toString("base64")}`
   );
-  for (const field of ["id", "version", "kind", "apiVersion"] as const) {
-    if (definition?.[field] !== manifest[field])
-      throw new Error(
-        `Plugin default export does not match plugin.json: ${field}`,
-      );
-  }
-  const entries = {
-    "plugin.json": strToU8(JSON.stringify(manifest, null, 2) + "\n"),
-    "index.js": strToU8(code),
-  };
+  const definition = evaluated.default;
   if (
-    entries["plugin.json"].byteLength + entries["index.js"].byteLength >
-    50 * 1024 * 1024
-  )
-    throw Error("Plugin expanded content exceeds Picloom's 50 MiB limit");
+    !definition ||
+    typeof definition !== "object" ||
+    !definition.manifest ||
+    !definition.module
+  ) {
+    throw new Error(
+      "Default export must be created with definePlugin({ ... }) from @picloom/plugin-sdk",
+    );
+  }
+
+  const rawManifest = structuredClone(definition.manifest);
+  rawManifest.workers = [...workerBundles.keys()];
+  const manifest = validatePluginManifest(rawManifest);
+  if (manifest.entry !== "index.js") {
+    throw new Error(
+      "Plugin tools build src/index.ts to index.js; entry must be index.js",
+    );
+  }
+  assertRuntimeModule(manifest, definition.module);
+
+  return { manifest, code, workerBundles };
+}
+
+export async function checkPlugin(): Promise<PluginManifest> {
+  const { manifest } = await compileAndValidate();
+  return manifest;
+}
+
+export async function buildPlugin(): Promise<string> {
+  await cleanArchiveOutputs();
+  const { manifest, code, workerBundles } = await compileAndValidate();
+  const output = resolve("dist", `${manifest.id}-${manifest.version}.zip`);
+
+  const entries: Record<string, Uint8Array> = {};
+  const seenLower = new Set<string>();
+  let totalBytes = 0;
+
+  const addEntry = (archivePath: string, bytes: Uint8Array) => {
+    if (
+      !assetPath(archivePath) ||
+      /(?:^|\/)\./.test(archivePath) ||
+      seenLower.has(archivePath.toLowerCase())
+    ) {
+      throw new Error(`Invalid or duplicate archive path: ${archivePath}`);
+    }
+    seenLower.add(archivePath.toLowerCase());
+    totalBytes += bytes.byteLength;
+    if (seenLower.size > MAX_ENTRIES) {
+      throw new Error(`Plugin exceeds Picloom's ${MAX_ENTRIES} file limit`);
+    }
+    if (totalBytes > MAX_EXPANDED_BYTES) {
+      throw new Error("Plugin expanded content exceeds Picloom's 50 MiB limit");
+    }
+    entries[archivePath] = bytes;
+  };
+
+  const manifestBytes = strToU8(JSON.stringify(manifest, null, 2) + "\n");
+  if (manifestBytes.byteLength > 256 * 1024) {
+    throw new Error("plugin.json exceeds 256 KiB");
+  }
+  addEntry("plugin.json", manifestBytes);
+  addEntry("index.js", strToU8(code));
+
+  for (const [workerPath, workerBytes] of workerBundles) {
+    addEntry(workerPath, workerBytes);
+  }
+
+  for (const entry of await readdir(".", { withFileTypes: true })) {
+    const name = entry.name;
+    if (name === "assets" || name === "licenses") {
+      for (const file of (await scanFiles(name)).sort()) {
+        const rel = relative(".", file).replaceAll("\\", "/");
+        if (name === "assets" && /\.(?:map|env|pem|key|ts)$/i.test(rel))
+          throw new Error(`Disallowed plugin asset file: ${rel}`);
+        addEntry(rel, await readFile(file));
+      }
+    } else if (name.startsWith("LICENSE") || name === "THIRD_PARTY_NOTICES") {
+      if (entry.isSymbolicLink())
+        throw new Error(`Do not package symbolic links: ${name}`);
+      if (entry.isFile()) addEntry(name, await readFile(name));
+    }
+  }
+
   const zip = zipSync(entries);
-  if (zip.byteLength > 20 * 1024 * 1024)
+  if (zip.byteLength > MAX_ZIP_BYTES) {
     throw new Error("Plugin ZIP exceeds Picloom's 20 MiB upload limit");
+  }
   await mkdir("dist", { recursive: true });
   await Bun.write(output, zip);
   console.log(output);
+  return output;
 }

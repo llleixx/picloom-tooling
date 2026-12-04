@@ -1,27 +1,17 @@
 <script setup lang="ts">
+import type theme from "./index";
 import OrganizationPicker from "./OrganizationPicker.vue";
 import { ref, onUnmounted, computed } from "vue";
-import type { ThemeContext } from "@picloom/theme-sdk";
-const props = defineProps<{ context: ThemeContext }>();
-const ctx = props.context,
-  s = ref(ctx.getSnapshot());
-const stop = ctx.subscribe((value) => {
-  s.value = value;
-});
-onUnmounted(stop);
-const t = (key: string, params?: Record<string, string | number>) =>
-  ctx.t(key, params);
-function size(value: number) {
-  const unit = value < 1024 ? 1 : value < 1024 ** 2 ? 1024 : 1024 ** 2;
-  const digits = unit === 1 ? 0 : 1;
-  return (
-    new Intl.NumberFormat(s.value.locale, {
-      minimumFractionDigits: digits,
-      maximumFractionDigits: digits,
-    }).format(value / unit) +
-    (unit === 1 ? " B" : unit === 1024 ? " KB" : " MB")
-  );
-}
+import {
+  extractClipboardUploads,
+  formatBytes,
+  isEditableElement,
+  type ThemeContextOf,
+} from "@picloom/theme-sdk";
+import { useTheme } from "@picloom/theme-sdk/vue";
+const props = defineProps<{ context: ThemeContextOf<typeof theme> }>();
+const { ctx, state: s, t, formatLink } = useTheme(props.context);
+const size = formatBytes;
 const input = ref<HTMLInputElement>(),
   username = ref(""),
   password = ref(""),
@@ -35,29 +25,14 @@ function files(list: FileList | null) {
   if (list) ctx.uploads.add(Array.from(list));
 }
 function paste(e: ClipboardEvent) {
-  if (
-    s.value.page !== "home" ||
-    (e.target as HTMLElement)?.closest("input,textarea,[contenteditable]")
-  )
-    return;
-  if (e.clipboardData?.files.length) {
+  if (s.value.page !== "home" || isEditableElement(e.target)) return;
+  const extracted = extractClipboardUploads(e.clipboardData);
+  if (extracted.files.length) {
     e.preventDefault();
-    files(e.clipboardData.files);
-    return;
-  }
-  const urls = e.clipboardData?.getData("text/plain").trim().split(/\s+/);
-  if (
-    urls?.length &&
-    urls.every((u) => {
-      try {
-        return ["http:", "https:"].includes(new URL(u).protocol);
-      } catch {
-        return false;
-      }
-    })
-  ) {
+    ctx.uploads.add(extracted.files);
+  } else if (extracted.urls.length) {
     e.preventDefault();
-    ctx.uploads.addUrls(urls);
+    ctx.uploads.addUrls(extracted.urls);
   }
 }
 window.addEventListener("paste", paste);
@@ -134,14 +109,14 @@ async function login() {
       class="mx-auto max-w-3xl px-5 py-12 sm:py-20"
     >
       <div
-        v-if="s.site.homeTitle || s.site.description"
+        v-if="s.site.name || s.site.description"
         class="mb-10 text-center"
       >
         <h1
-          v-if="s.site.homeTitle"
+          v-if="s.site.name"
           class="text-3xl font-semibold tracking-tight sm:text-4xl"
         >
-          {{ s.site.homeTitle }}
+          {{ s.site.name }}
         </h1>
         <p v-if="s.site.description" class="mt-4 text-muted-foreground">
           {{ s.site.description }}
@@ -348,7 +323,7 @@ async function login() {
               ><input
                 class="native-select min-w-0 flex-1"
                 readonly
-                :value="ctx.links.format(u.result.url)"
+                :value="formatLink(u.result.url)"
                 :aria-label="t('uploads.result')"
               /><button @click="ctx.links.copy(u.result!.url)">
                 {{ t("ui.copy") }}

@@ -26,12 +26,14 @@ test("theme preview resolves literal package paths with the host's path rules", 
       version: "1.0.0",
       apiVersion: 1,
       defaultLocale: "en-US",
-      supportedLocales: ["en-US"],
-      nameKey: "name",
-      messages: { "en-US": { name: "Example" } },
+      messages: { "en-US": { "package.name": "Example" } },
       pages: { home: { entry: "entry.js" } },
+      configSchema: { type: "object", properties: {}, additionalProperties: false },
     };
     preview = createPreview(manifest, {}, () => {});
+    preview.ctx.setLocale("zh-CN");
+    expect(preview.ctx.getSnapshot().locale).toBe("zh-CN");
+    expect(preview.ctx.t("package.name")).toBe("Example");
     for (const path of ["assets/100%.png", "assets/%23.png", "assets/登录.css"]) {
       const url = new URL(preview.ctx.asset(path));
       expect(url.origin).toBe(globals.location.origin);

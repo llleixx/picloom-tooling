@@ -1,48 +1,90 @@
 import {
-  mkdir,
-  readdir,
-  readFile,
-  lstat,
-  writeFile,
   cp,
+  lstat,
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
   rm,
+  writeFile,
 } from "node:fs/promises";
-import { resolve, relative, dirname } from "node:path";
+import { tmpdir } from "node:os";
+import { dirname, relative, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { build } from "vite";
-import { zipSync, strToU8 } from "fflate";
-import {
-  assetPath,
-  assertIdentity,
-  validateManifest,
-  assertToolingLayout,
-} from "./manifest";
-export async function buildTheme() {
-  const value = JSON.parse(await readFile("theme.json", "utf8"));
-  assertIdentity(value);
-  const output = resolve("dist/package");
-  const archive = resolve("dist", `${value.id}-${value.version}.zip`);
-  // A failed build must not leave an older ZIP looking like the new result.
-  await rm(archive, { force: true });
-  const manifest = validateManifest(value);
-  assertToolingLayout(manifest);
-  await build();
-  async function files(root: string): Promise<string[]> {
-    if ((await lstat(root)).isSymbolicLink())
-      throw Error(`Do not package symbolic links: ${root}`);
-    const result: string[] = [];
-    for (const name of await readdir(root)) {
-      const path = resolve(root, name),
-        stat = await lstat(path);
-      if (stat.isSymbolicLink())
-        throw Error(`Do not package symbolic links: ${path}`);
-      if (stat.isDirectory()) result.push(...(await files(path)));
-      else if (stat.isFile()) result.push(path);
-      else throw Error(`Unsupported file: ${path}`);
+import { strToU8, zipSync } from "fflate";
+import { assetPath, type ThemeManifest } from "@picloom/package-rules";
+import { validateThemeManifest } from "@picloom/package-rules/validate";
+import { defaultViteBuildConfig } from "./vite-defaults";
+
+async function cleanStaleZipArchives() {
+  try {
+    for (const name of await readdir("dist")) {
+      if (name.endsWith(".zip")) {
+        await rm(resolve("dist", name), { force: true });
+      }
     }
-    return result;
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
+  }
+}
+
+async function scanFiles(root: string): Promise<string[]> {
+  if ((await lstat(root)).isSymbolicLink())
+    throw Error(`Do not package symbolic links: ${root}`);
+  const result: string[] = [];
+  for (const name of await readdir(root)) {
+    const path = resolve(root, name);
+    const stat = await lstat(path);
+    if (stat.isSymbolicLink())
+      throw Error(`Do not package symbolic links: ${path}`);
+    if (stat.isDirectory()) result.push(...(await scanFiles(path)));
+    else if (stat.isFile()) result.push(path);
+    else throw Error(`Unsupported file: ${path}`);
+  }
+  return result;
+}
+
+async function compileEntryAndExtractManifest(output: string): Promise<ThemeManifest> {
+  if (!(await Bun.file("src/index.ts").exists())) {
+    throw Error("Expected theme entry at src/index.ts exporting defineTheme({ ... })");
+  }
+  await build(await defaultViteBuildConfig(output));
+
+  const entryPath = resolve(output, "entry.js");
+  if (!(await Bun.file(entryPath).exists())) {
+    throw Error("Theme build did not produce entry.js");
+  }
+  const mod = await import(
+    pathToFileURL(entryPath).href + "?v=" + crypto.randomUUID()
+  );
+  const defined = mod.default;
+  if (
+    !defined ||
+    typeof defined !== "object" ||
+    !defined.manifest ||
+    typeof defined.mount !== "function"
+  ) {
+    throw Error(
+      "src/index.ts must default-export defineTheme({ ... }) from @picloom/theme-sdk",
+    );
+  }
+
+  const rawManifest = structuredClone(defined.manifest);
+  if (await Bun.file(resolve(output, "style.css")).exists()) {
+    const styles = new Set<string>(rawManifest.styles ?? []);
+    styles.add("style.css");
+    rawManifest.styles = [...styles];
+  }
+
+  const manifest = validateThemeManifest(rawManifest);
+  if (Object.values(manifest.pages).some((page) => page?.entry !== "entry.js")) {
+    throw Error(
+      "Theme tools build src/index.ts to entry.js for declared pages",
+    );
   }
   try {
-    for (const path of await files(resolve("public/assets"))) {
+    for (const path of await scanFiles(resolve("public/assets"))) {
       const name = relative(resolve("public"), path).replaceAll("\\", "/");
       if (
         !assetPath(name) ||
@@ -59,20 +101,53 @@ export async function buildTheme() {
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
   }
-  await cp("LICENSE", output + "/LICENSE");
+
+  for (const name of [
+    ...(manifest.styles ?? []),
+    ...(manifest.preview ? [manifest.preview] : []),
+    ...Object.values(manifest.pages).flatMap((page) =>
+      page ? [page.entry, ...(page.styles ?? [])] : [],
+    ),
+  ]) {
+    if (!(await Bun.file(resolve(output, name)).exists())) throw Error(`Missing theme resource: ${name}`);
+  }
+
+  return manifest;
+}
+
+export async function checkTheme(): Promise<ThemeManifest> {
+  const output = await mkdtemp(resolve(tmpdir(), "picloom-theme-check-"));
+  try {
+    return await compileEntryAndExtractManifest(output);
+  } finally {
+    await rm(output, { recursive: true, force: true });
+  }
+}
+
+export async function buildTheme(): Promise<string> {
+  await cleanStaleZipArchives();
+  const output = resolve("dist/package");
+  const manifest = await compileEntryAndExtractManifest(output);
+  const archive = resolve("dist", `${manifest.id}-${manifest.version}.zip`);
+
+  if (await Bun.file("LICENSE").exists()) {
+    await cp("LICENSE", output + "/LICENSE");
+  }
+
   const declaration = JSON.stringify(manifest, null, 2) + "\n";
   if (strToU8(declaration).byteLength > 256 * 1024)
     throw Error("theme.json exceeds 256 KiB");
   await writeFile(output + "/theme.json", declaration);
+
   const entries: Record<string, Uint8Array> = {};
   const names = new Set<string>();
   let total = 0;
-  for (const path of await files(output)) {
+
+  for (const path of await scanFiles(output)) {
     const name = relative(output, path).replaceAll("\\", "/");
     if (
       !assetPath(name) ||
       names.has(name.toLowerCase()) ||
-      /(?:^|\/)(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|\/|$)/i.test(name) ||
       /(?:^|\/)\./.test(name) ||
       name.endsWith(".map")
     )
@@ -90,7 +165,7 @@ export async function buildTheme() {
       }).scanImports(code);
       if (imports.length)
         throw Error(
-          `Unbundled runtime imports in ${name}; this template produces a self-contained entry`,
+          `Unbundled runtime imports in ${name}; theme entry must be self-contained`,
         );
       if (
         /["'`]\/(?:@vite|@id|@fs|src|dev)\/|localhost:\d|127\.0\.0\.1:\d|\/\/[#@]\s*sourceMappingURL=/.test(
@@ -108,23 +183,11 @@ export async function buildTheme() {
       throw Error(`Development reference in ${name}`);
     entries[name] = bytes;
   }
-  if (entries["style.css"] && !manifest.styles?.includes("style.css"))
-    throw Error(
-      "The template bundles imported CSS into style.css; declare it in theme.json styles",
-    );
-  for (const name of [
-    ...(manifest.styles ?? []),
-    ...(manifest.preview ? [manifest.preview] : []),
-    ...Object.values(manifest.pages).flatMap((page) => [
-      page.entry,
-      ...(page.styles ?? []),
-    ]),
-  ]) {
-    if (!entries[name]) throw Error(`Missing theme resource: ${name}`);
-  }
+
   const zip = zipSync(entries);
   if (zip.byteLength > 20 * 1024 * 1024)
     throw Error("Theme ZIP exceeds 20 MiB");
   await Bun.write(archive, zip);
   console.log(archive);
+  return archive;
 }

@@ -1,9 +1,9 @@
 {
   "name": "@picloom/plugin-tools",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "type": "module",
   "license": "MIT",
-  "description": "Build and ZIP packaging for Picloom plugins",
+  "description": "Validation, bundling and ZIP packaging for Picloom plugins",
   "bin": {
     "picloom-plugin": "./dist/cli.js"
   },
@@ -14,7 +14,7 @@
     "LICENSE"
   ],
   "engines": {
-    "bun": ">=1.4.4"
+    "bun": ">=1.4.5"
   },
   "scripts": {
     "build": "bun prepare.ts",
@@ -29,6 +29,8 @@
     "access": "public"
   },
   "devDependencies": {
-    "fflate": "0.8.2"
+    "@picloom/package-rules": "workspace:*",
+    "@picloom/plugin-sdk": "workspace:*",
+    "fflate": "0.8.3"
   }
 }

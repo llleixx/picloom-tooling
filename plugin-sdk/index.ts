@@ -1,14 +1,23 @@
 export * from "./api";
-export * from "./files";
-export type { FieldHint, PluginLocalization } from "./config";
+export { logicalKey, retainStream, withAbortSignal } from "./fs";
 export type {
-  FieldSchema,
+  FieldHint,
+  LogFields,
+  LogLevel,
+  PluginLocalization,
+} from "./config";
+export type {
   ConfigSchema,
-  ParamsSchema,
-  ParameterSchema,
-  SchemaConstraint,
+  FieldSchema,
+  InferFullConfig,
+  InferParams,
+  InferPublicConfig,
+  InferSecretConfig,
   ParameterConstraint,
-  SchemaType,
+  ParameterSchema,
+  ParamsSchema,
+  SchemaConstraint,
   SchemaFormat,
+  SchemaType,
 } from "./schema";
 export * from "./errors";

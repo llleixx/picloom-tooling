@@ -1,20 +1,41 @@
 {
   "name": "@picloom/theme-sdk",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
-  "types": "./index.ts",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./index.ts"
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./vue": {
+      "types": "./dist/vue.d.ts",
+      "import": "./dist/vue.js"
     }
   },
   "files": [
-    "index.ts",
+    "dist",
     "README.md",
     "LICENSE"
   ],
+  "scripts": {
+    "build": "bun -e 'await require(\"node:fs/promises\").rm(\"dist\", {recursive: true, force: true})' && bun build ./index.ts ./vue.ts --splitting --target=browser --format=esm --external=vue --outdir=dist && bun run --bun tsc -p tsconfig.build.json",
+    "prepack": "bun run build"
+  },
+  "peerDependencies": {
+    "vue": "^3.5.0"
+  },
+  "peerDependenciesMeta": {
+    "vue": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "typescript": "6.0.3",
+    "vue": "3.5.47"
+  },
   "license": "MIT",
-  "description": "Browser-only public contracts for Picloom themes",
+  "description": "Browser-safe contracts, single-source declarations and Vue helpers for Picloom themes",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/llleixx/picloom-tooling.git",

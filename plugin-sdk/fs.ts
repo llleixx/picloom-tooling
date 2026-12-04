@@ -1,7 +1,8 @@
 import { mkdir, open, unlink, realpath, lstat } from "node:fs/promises";
 import { dirname, resolve, relative, isAbsolute, join, sep } from "node:path";
-import { PluginError } from "./api";
-export function logicalKey(key: string) {
+import { PluginError } from "./errors";
+
+export function logicalKey(key: string): string {
   if (
     !key ||
     key.length > 2048 ||
@@ -11,7 +12,8 @@ export function logicalKey(key: string) {
     throw new PluginError("INVALID_INPUT", "Invalid logical path");
   return key;
 }
-export function contained(root: string, key: string) {
+
+export function contained(root: string, key: string): string {
   logicalKey(key);
   const path = resolve(root, key);
   const rel = relative(resolve(root), path);
@@ -19,11 +21,12 @@ export function contained(root: string, key: string) {
     throw new PluginError("INVALID_INPUT", "Path outside root");
   return path;
 }
+
 export async function safePath(
   root: string,
   key: string,
   createParents = false,
-) {
+): Promise<string> {
   const path = contained(root, key);
   const canonical = await realpath(root);
   const parts = relative(resolve(root), path).split(/[\\/]/);
@@ -49,21 +52,29 @@ export async function safePath(
   if (createParents) await mkdir(dirname(path), { recursive: true });
   return path;
 }
-export async function remove(path: string) {
+
+export async function remove(path: string): Promise<void> {
   try {
     await unlink(path);
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
   }
 }
+
 export async function writeStream(
   path: string,
   stream: ReadableStream<Uint8Array>,
   limit: number,
   signal?: AbortSignal,
-) {
-  const file = await open(path, "wx");
+): Promise<number> {
   const reader = stream.getReader();
+  let file: Awaited<ReturnType<typeof open>>;
+  try {
+    file = await open(path, "wx");
+  } catch (error) {
+    reader.releaseLock();
+    throw error;
+  }
   const abort = () => {
     void reader.cancel(signal?.reason).catch(() => {});
   };
@@ -76,11 +87,7 @@ export async function writeStream(
       if (done) break;
       total += value.byteLength;
       if (total > limit)
-        throw new PluginError(
-          "RESOURCE_LIMIT",
-          "File exceeds size limit",
-          false,
-        );
+        throw new PluginError("RESOURCE_LIMIT", "File exceeds size limit");
       let offset = 0;
       while (offset < value.length) {
         const result = await file.write(value, offset, value.length - offset);
@@ -97,11 +104,12 @@ export async function writeStream(
     await file.close();
   }
 }
+
 export function retainStream(
   stream: ReadableStream<Uint8Array>,
   release: () => void | Promise<void>,
   signal?: AbortSignal,
-) {
+): ReadableStream<Uint8Array> {
   const reader = stream.getReader();
   let ended = false;
   let cancelling = false;
@@ -160,7 +168,7 @@ export function retainStream(
   });
 }
 
-/** Cancel a stream-backed operation, then wait for its actual completion. */
+/** Cancel a stream-backed operation on abort, then wait for its completion. */
 export async function withAbortSignal<T extends { destroy(): unknown }, R>(
   resource: T,
   signal: AbortSignal | undefined,

@@ -1,17 +1,21 @@
 # @picloom/package-rules
 
-Browser-safe rules that must agree between Picloom's host and standalone theme tools:
+Browser-safe package, manifest, schema, and localization rules shared between Picloom's host and standalone extension tools:
 
-- `safeName`, `assetPath`: package resource identity and path constraints.
-- `messageText`: author-owned message lookup with the same locale fallback order.
-- `initialValue`: schema defaults used to create editor/preview drafts, not defaults applied when saving or reading data.
+- Package identity (`isValidPackageId`, `isValidVersion`), resource paths (`assetPath`, `themeAssetUrl`), and schema structure assertions (`assertSchema`, `assertParamsSchema`).
+- Manifest and schema validation (`@picloom/package-rules/validate`: `validatePluginManifest`, `validateThemeManifest`, `validateThemeConfig`, `compileSchema`).
+- Author message lookup (`messageText`, `fieldText`, `localizePackage`) and localized theme config resolution (`resolveLocalizedValue`).
+- Editor/preview draft initialization (`initialConfig`, `initialValue`), not applied automatically when saving or reading data.
 
-This package is not a general utility collection or the plugin SDK. Product language lists, host declaration validation, form label assembly and secret-path discovery belong to their consumers. JSON copying, pointer formatting and traversal needed by draft generation are private implementation details. Similar implementation code alone is not a reason to add an export.
-
-No host, database, Bun or Node runtime dependency. Public plugin and theme contracts remain in their respective SDK packages.
+No host, database, Bun, or Node runtime dependency. Public authoring APIs remain in `@picloom/plugin-sdk` and `@picloom/theme-sdk`.
 
 ## 中文
 
-仅统一宿主与独立主题工具必须一致的行为：资源标识与路径约束、作者文案的语言回退顺序、配置编辑和预览的草稿默认值生成。默认值不在保存或读取时补入数据。
+维护 Picloom 宿主与独立扩展工具共享的纯浏览器安全规则：
 
-本包不是通用工具函数集合，也不是插件 SDK。产品语言列表、宿主声明校验、字段文案组装和敏感路径扫描留在使用方；草稿算法所需的复制与遍历函数保持私有。不能仅因代码相似就新增公共导出。
+- 包标识与版本校验（`isValidPackageId`、`isValidVersion`）、资源路径约束（`assetPath`、`themeAssetUrl`）与 Schema 结构断言（`assertSchema`、`assertParamsSchema`）。
+- 清单与 Schema 校验（`@picloom/package-rules/validate`：`validatePluginManifest`、`validateThemeManifest`、`validateThemeConfig`、`compileSchema`）。
+- 作者多语言文案查找（`messageText`、`fieldText`、`localizePackage`）与多语言主题配置读取（`resolveLocalizedValue`）。
+- 编辑器与预览草稿初始值生成（`initialConfig`、`initialValue`），不在读写数据时隐式套用。
+
+不依赖宿主、数据库、Bun 或 Node 运行时；面向扩展作者的公共接口位于 `@picloom/plugin-sdk` 与 `@picloom/theme-sdk`。

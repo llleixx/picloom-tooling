@@ -1,11 +1,31 @@
-import type { PluginLocalization } from "./config";
-import type { ConfigSchema, ParamsSchema } from "./schema";
-import type { PluginErrorCode } from "./errors";
-export type { PluginErrorCode } from "./errors";
-import type { Config, Json } from "./config";
-export type { Config, Json } from "./config";
+import type {
+  Config,
+  Json,
+  LogFields,
+  LogLevel,
+  PluginLocalization,
+} from "./config";
+import type {
+  ConfigSchema,
+  InferFullConfig,
+  InferParams,
+  InferPublicConfig,
+  InferSecretConfig,
+  ParameterValue,
+  ParamsSchema,
+} from "./schema";
+import { PluginError, isPluginError, type PluginErrorCode } from "./errors";
+
+export { PluginError, isPluginError, type PluginErrorCode };
+export type { Config, Json, LogFields, LogLevel };
+
 export type Kind = "path" | "storage" | "processor";
+export type PluginKind = Kind;
+export type Stage = "upload" | "access" | "post_save";
 export type Locator = string | Config | null;
+export type Parameters = Partial<Record<string, ParameterValue>>;
+export type Query = Record<string, string[]>;
+
 export interface Metadata {
   mimeType: string | null;
   byteSize: number | null;
@@ -14,48 +34,59 @@ export interface Metadata {
   animated?: boolean;
   alpha?: boolean;
 }
+
 export interface FileInput {
   readonly metadata: Readonly<Metadata>;
   openRead(): Promise<ReadableStream<Uint8Array>>;
+  /** Safely read the complete file into memory within `maxBytes` under the active AbortSignal. */
+  readBytes(options?: { maxBytes?: number; signal?: AbortSignal }): Promise<Uint8Array>;
 }
-export interface Output extends FileInput {
-  readonly handle: string;
-  /** Write once through the host's temporary-space budget. */
-  write(stream: ReadableStream<Uint8Array>): Promise<void>;
+
+declare const outputToken: unique symbol;
+
+/** Opaque token produced after a replacement stream or buffer has been written. */
+export interface OutputToken {
+  readonly [outputToken]: true;
 }
+
 export interface Context {
-  signal: AbortSignal;
-  requestId: string;
-  log(event: string): void;
+  readonly signal: AbortSignal;
+  readonly requestId: string;
+  log(level: LogLevel, event: string, fields?: LogFields): void;
 }
+
 export interface PipelineDataReader {
   get(namespace: string): Json | undefined;
 }
+
 export interface PipelineData extends PipelineDataReader {
   set(namespace: string, value: Json): void;
 }
+
 export interface PipelineContext extends Context {
-  data: PipelineData;
+  readonly data: PipelineData;
 }
-export type Stage = "upload" | "access" | "post_save";
-export type Parameters = Record<string, string | number | boolean>;
-export type Query = Record<string, string[]>;
+
 export interface FileOrigin {
   readonly kind: "upload" | "import";
   readonly userId: string | null;
 }
+
 export interface OrganizationItem {
   readonly id: string;
   readonly name: string;
 }
+
 export interface FileOrganization {
   readonly tags: readonly OrganizationItem[];
   readonly collections: readonly OrganizationItem[];
 }
+
 export interface OrganizationUpdate {
   readonly tagIds?: readonly string[];
   readonly collectionIds?: readonly string[];
 }
+
 export interface FileContext {
   readonly id: string;
   readonly createdAt: number;
@@ -63,40 +94,95 @@ export interface FileContext {
   readonly ownerId: string | null;
   readonly organization: Readonly<FileOrganization>;
 }
+
 export interface OrganizationQuery {
   q?: string;
   limit?: number;
   offset?: number;
 }
+
 export interface OrganizationPage {
   items: OrganizationItem[];
   total: number;
 }
-/** Registered owners only. Skip these services when record.ownerId is null. */
+
 export interface OrganizationReader {
   listTags(query?: OrganizationQuery): Promise<OrganizationPage>;
   listCollections(query?: OrganizationQuery): Promise<OrganizationPage>;
 }
+
 export interface OrganizationWriter extends OrganizationReader {
   ensureTag(input: { name: string }): Promise<OrganizationItem>;
   ensureCollection(input: { name: string }): Promise<OrganizationItem>;
 }
+
 export interface UploadProcessContext extends PipelineContext {
   readonly organization: OrganizationWriter;
 }
+
 export interface PostSaveContext extends PipelineContext {
   readonly organization: OrganizationWriter;
 }
-export interface UploadProcessInput {
-  readonly params: Parameters;
+
+export interface UploadProcessInput<P = Readonly<Parameters>> {
+  readonly params: P;
   readonly file: FileInput;
-  readonly limits: { maxDimension: number; maxPixels: number };
+  readonly limits: { readonly maxDimension: number; readonly maxPixels: number };
   readonly record: FileContext;
-  createOutput(): Promise<Output>;
+  writeOutput(
+    source: ReadableStream<Uint8Array> | Uint8Array,
+  ): Promise<OutputToken>;
 }
+
+export interface AccessProcessorInput<P = Readonly<Parameters>> {
+  readonly params: P;
+  readonly limits: { readonly maxDimension: number; readonly maxPixels: number };
+  readonly metadata: Readonly<Metadata>;
+  getFile(): Promise<FileInput>;
+  writeOutput(
+    source: ReadableStream<Uint8Array> | Uint8Array,
+  ): Promise<OutputToken>;
+}
+
+export type PostSaveDisposition = "pass" | "block" | "delete";
+
+interface PostSaveResultFields {
+  readonly organization?: OrganizationUpdate;
+  readonly details?: Config;
+}
+
+export type PostSaveResult = PostSaveResultFields &
+  (
+    | { readonly status: "pass" | "block" | "delete" }
+    | { readonly status: "replace"; readonly output: OutputToken }
+  );
+
+export interface PostSaveStepResult extends PostSaveResultFields {
+  readonly status: PostSaveResult["status"];
+  readonly stepId: string;
+  readonly pluginId: string;
+  readonly pluginVersion: string;
+  readonly completedAt: number;
+}
+
+export interface PostSaveProcessInput {
+  readonly operationId: string;
+  readonly record: FileContext;
+  readonly publicPath: string;
+  readonly currentDisposition: PostSaveDisposition;
+  readonly previousResults: readonly Readonly<PostSaveStepResult>[];
+  readonly url: string;
+  readonly file: FileInput;
+  readonly limits: { readonly maxDimension: number; readonly maxPixels: number };
+  writeOutput(
+    source: ReadableStream<Uint8Array> | Uint8Array,
+  ): Promise<OutputToken>;
+}
+
 export interface Runtime {
   dispose?(): void | Promise<void>;
 }
+
 export interface PathPlugin extends Runtime {
   generate(
     input: {
@@ -107,19 +193,18 @@ export interface PathPlugin extends Runtime {
     context: Context,
   ): Promise<{ logicalKey: string; storageKey?: string }>;
 }
+
 export type ReadResult =
   | {
       type: "stream";
       stream: ReadableStream<Uint8Array>;
-      mimeType?: string;
-      byteSize?: number;
     }
   | {
       type: "redirect";
       url: string;
-      /** URL expiration as a Unix timestamp in milliseconds. */
       expiresAt?: number;
     };
+
 export interface StoragePlugin extends Runtime {
   write(
     input: {
@@ -151,75 +236,44 @@ export interface StoragePlugin extends Runtime {
     nextCursor: string | null;
   }>;
 }
+
 export type UploadResult =
   | { status: "pass"; organization?: OrganizationUpdate }
-  | { status: "replace"; output: Output; organization?: OrganizationUpdate }
+  | {
+      status: "replace";
+      output: OutputToken;
+      organization?: OrganizationUpdate;
+    }
   | { status: "reject"; reason: string }
   | { status: "unsupported"; reason?: string };
-export interface UploadPlugin extends Runtime {
+
+export interface UploadPlugin<P = Readonly<Parameters>> extends Runtime {
   process(
-    input: UploadProcessInput,
+    input: UploadProcessInput<P>,
     context: UploadProcessContext,
   ): Promise<UploadResult>;
 }
+
 export type ImageProcessResult =
   | { status: "pass" }
-  | { status: "replace"; output: Output }
+  | { status: "replace"; output: OutputToken }
   | { status: "reject"; reason: string }
   | { status: "unsupported"; reason?: string };
-export interface AccessProcessorInput {
-  readonly params: Parameters;
-  readonly limits: { maxDimension: number; maxPixels: number };
-  readonly metadata: Readonly<Metadata>;
-  getFile(): Promise<FileInput>;
-  createOutput(): Promise<Output>;
-}
-export interface AccessPlugin extends Runtime {
+
+export interface AccessPlugin<P = Readonly<Parameters>> extends Runtime {
   process(
-    input: AccessProcessorInput,
+    input: AccessProcessorInput<P>,
     context: PipelineContext,
   ): Promise<ImageProcessResult>;
-  cacheable?: boolean;
 }
-export type PostSaveDisposition = "pass" | "block" | "delete";
-interface PostSaveResultFields {
-  readonly organization?: OrganizationUpdate;
-  /** Compact file-related JSON summary; never include secrets or file bytes. */
-  readonly details?: Config;
-}
-export type PostSaveResult = PostSaveResultFields &
-  (
-    | { readonly status: "pass" | "block" | "delete" }
-    /** Replaces the image record while keeping its public URL. */
-    | { readonly status: "replace"; readonly output: Output }
-  );
-export interface PostSaveStepResult extends PostSaveResultFields {
-  readonly status: PostSaveResult["status"];
-  readonly stepId: string;
-  readonly pluginId: string;
-  readonly pluginVersion: string;
-  readonly completedAt: number;
-}
-export interface PostSaveProcessInput {
-  readonly operationId: string;
-  readonly record: FileContext;
-  readonly publicPath: string;
-  /** Accumulated disposition before this step; does not end the pipeline. */
-  readonly currentDisposition: PostSaveDisposition;
-  /** Isolated snapshot of successfully completed steps in this attempt. */
-  readonly previousResults: readonly Readonly<PostSaveStepResult>[];
-  /** Relative when no site/image origin is configured. */
-  readonly url: string;
-  readonly file: FileInput;
-  readonly limits: { maxDimension: number; maxPixels: number };
-  createOutput(): Promise<Output>;
-}
+
 export interface PostSavePlugin extends Runtime {
   process(
     input: PostSaveProcessInput,
     context: PostSaveContext,
   ): Promise<PostSaveResult>;
 }
+
 export interface Runtimes {
   path: PathPlugin;
   storage: StoragePlugin;
@@ -227,78 +281,276 @@ export interface Runtimes {
   access: AccessPlugin;
   post_save: PostSavePlugin;
 }
-export interface InstanceServices {
-  readonly images: { readonly sharp: typeof import("sharp") };
-  log(event: string): void;
-  readSecrets(): Promise<{ value: Config; version: number }>;
-  updateSecrets(value: Config, expectedVersion: number): Promise<void>;
-  readState(): Promise<{ value: Config; version: number }>;
-  updateState(value: Config, expectedVersion: number): Promise<void>;
+
+export interface PackageResources {
+  /** Resolve a read-only file relative to the package root (e.g. `assets/banner.txt`). */
+  resolveAsset(relativePath: string): Promise<string>;
+  readAsset(relativePath: string): Promise<Uint8Array>;
+  openAsset(relativePath: string): Promise<ReadableStream<Uint8Array>>;
+  /** Start a bundled worker script relative to the package root; tracked for instance disposal. */
+  createWorker(entry: string): Worker;
 }
-export interface Descriptor<R extends Runtime> {
+
+export interface InstanceServices<TSecrets = Config> {
+  readonly images: { readonly sharp: typeof import("sharp")["default"] };
+  readonly package: PackageResources;
+  log(level: LogLevel, event: string, fields?: LogFields): void;
+  readSecrets(): Promise<Readonly<TSecrets>>;
+}
+
+// --- Static Manifest & Pure Runtime Module ---
+
+export interface StageManifest {
   configSchemaVersion: number;
-  /** Omit for no custom configuration. Defaults initialize drafts, never saves or reads. */
-  configSchema?: ConfigSchema;
-  /** Preview-time data conversion; supply new values explicitly, including required values. */
+  configSchema: ConfigSchema;
+  paramsSchema?: ParamsSchema;
+  cacheable?: boolean;
+}
+
+interface BaseManifest<K extends Kind> extends PluginLocalization {
+  id: string;
+  version: string;
+  apiVersion: 1;
+  kind: K;
+  entry: string;
+  workers?: string[];
+  author?: string;
+}
+
+export type PluginManifest<K extends Kind = Kind> = K extends "path"
+  ? BaseManifest<"path"> & {
+      configSchemaVersion: number;
+      configSchema: ConfigSchema;
+    }
+  : K extends "storage"
+    ? BaseManifest<"storage"> & {
+        configSchemaVersion: number;
+        configSchema: ConfigSchema;
+        localDirectory?: { configPath: string };
+        maxFileBytes?: number;
+      }
+    : K extends "processor"
+      ? BaseManifest<"processor"> & {
+          stages: Partial<Record<Stage, StageManifest>>;
+        }
+      : never;
+
+export interface StageModule<
+  R extends Runtime = Runtime,
+  TFull = Readonly<Config>,
+  TPublic = Readonly<Config>,
+  TSecrets = Readonly<Config>,
+> {
   migrateConfig?(input: {
     from: { pluginVersion: string; configSchemaVersion: number };
     apiVersion: 1;
     config: Config;
   }): Promise<Config>;
-  /** Save-time semantic check of the full configuration, including sensitive values. */
   validateConfig?(
-    config: Readonly<Config>,
-  ): Promise<Array<{ message: string; path?: string }>>;
+    config: TFull,
+  ): Promise<Array<{ path?: string; message: string }>>;
   createInstance(input: {
     id: string;
-    /** Validated ordinary configuration; read sensitive values through services.readSecrets(). */
-    config: Readonly<Config>;
-    services: InstanceServices;
+    config: TPublic;
+    services: InstanceServices<TSecrets>;
   }): Promise<R>;
 }
-export type StageDefinitions = {
-  upload?: Descriptor<UploadPlugin> & { paramsSchema?: ParamsSchema };
-  access?: Descriptor<AccessPlugin> & { paramsSchema?: ParamsSchema };
-  post_save?: Descriptor<PostSavePlugin>;
-};
-interface Identity<K extends Kind> extends PluginLocalization {
-  nameKey: string;
-  id: string;
 
-  kind: K;
-  version: string;
-  apiVersion: 1;
-}
-export type Definition<K extends Kind = Kind> = K extends "processor"
-  ? Identity<K> & { stages: StageDefinitions }
+// Host registries hold modules with different schemas and validate config before calling them.
+type RegisteredModule<R extends Runtime> = StageModule<R, any, any, any>;
+
+export type PluginModule<K extends Kind = Kind> = K extends "processor"
+  ? {
+      stages: {
+        upload?: RegisteredModule<UploadPlugin>;
+        access?: RegisteredModule<AccessPlugin>;
+        post_save?: RegisteredModule<PostSavePlugin>;
+      };
+    }
   : K extends "path" | "storage"
-    ? Identity<K> &
-        Descriptor<Runtimes[K]> &
-        (K extends "storage" ? { localDirectory?: { configPath: string } } : {})
+    ? RegisteredModule<Runtimes[K]>
     : never;
-export class PluginError extends Error {
-  constructor(
-    public code: PluginErrorCode,
-    message: string,
-    // Allows task retries; never inferred from code.
-    public retryable = false,
-  ) {
-    super(message);
-    this.name = "PluginError";
-  }
+
+export interface DefinedPlugin<K extends Kind = Kind> {
+  readonly manifest: PluginManifest<K>;
+  readonly module: PluginModule<K>;
 }
 
-/** Structural error protocol: works when each package bundles its own SDK. */
-export function isPluginError(error: unknown): error is Error & {
-  code: string;
-  retryable: boolean;
-} {
-  if (!error || typeof error !== "object") return false;
-  const e = error as Partial<PluginError>;
-  return (
-    e.name === "PluginError" &&
-    typeof e.message === "string" &&
-    typeof e.code === "string" &&
-    typeof e.retryable === "boolean"
-  );
+// --- Single-Source `definePlugin` Builder ---
+
+type MessageKeyOf<
+  M extends Record<string, Record<string, string>>,
+  DL extends keyof M & string,
+> = keyof M[DL] & string;
+
+interface IdentityInput<
+  K extends Kind,
+  M extends Record<string, Record<string, string>>,
+  DL extends keyof M & string,
+> {
+  id: string;
+  version: string;
+  apiVersion?: 1;
+  kind: K;
+  author?: string;
+  defaultLocale: DL;
+  messages: M & Record<NoInfer<DL>, { "package.name": string }>;
+}
+
+type DeclaredStages<K extends string, T extends Record<Stage, unknown>> =
+  string extends K ? Partial<T> : Pick<T, K & Stage>;
+
+type StageKeys<K extends string> = {
+  [P in K]: string extends P
+    ? { configSchemaVersion: number; [field: string]: unknown }
+    : P extends Stage ? object : never;
+};
+
+type TypedModule<R extends Runtime, S> = StageModule<
+  R, InferFullConfig<S>, InferPublicConfig<S>, InferSecretConfig<S>
+>;
+
+interface DescriptorInput<
+  R extends Runtime,
+  S extends ConfigSchema<MKey> | undefined,
+  MKey extends string,
+> extends TypedModule<R, S> {
+  configSchemaVersion: number;
+  configSchema?: S;
+}
+
+export function definePlugin<
+  const K extends Kind,
+  const M extends Record<string, Record<string, string>>,
+  const DL extends keyof M & string,
+  const SK extends string = never,
+  const S extends ConfigSchema<MessageKeyOf<M, DL>> | undefined = undefined,
+  const SU extends ConfigSchema<MessageKeyOf<M, DL>> | undefined = undefined,
+  const PU extends ParamsSchema<MessageKeyOf<M, DL>> | undefined = undefined,
+  const SA extends ConfigSchema<MessageKeyOf<M, DL>> | undefined = undefined,
+  const PA extends ParamsSchema<MessageKeyOf<M, DL>> | undefined = undefined,
+  const SP extends ConfigSchema<MessageKeyOf<M, DL>> | undefined = undefined,
+>(
+  spec:
+    | (IdentityInput<K & "path", M, DL> &
+        DescriptorInput<PathPlugin, S, MessageKeyOf<M, DL>>)
+    | (IdentityInput<K & "storage", M, DL> &
+        DescriptorInput<StoragePlugin, S, MessageKeyOf<M, DL>> & {
+          localDirectory?: { configPath: string };
+          maxFileBytes?: number;
+        })
+    | (IdentityInput<K & "processor", M, DL> & {
+        stages: StageKeys<SK> & {
+          upload?: DescriptorInput<
+            UploadPlugin<InferParams<PU>>,
+            SU,
+            MessageKeyOf<M, DL>
+          > & { paramsSchema?: PU };
+          access?: DescriptorInput<
+            AccessPlugin<InferParams<PA>>,
+            SA,
+            MessageKeyOf<M, DL>
+          > & { paramsSchema?: PA; cacheable?: boolean };
+          post_save?: DescriptorInput<PostSavePlugin, SP, MessageKeyOf<M, DL>>;
+        };
+      }),
+): K extends "path"
+  ? { readonly manifest: PluginManifest<"path">; readonly module: TypedModule<PathPlugin, S> }
+  : K extends "storage"
+    ? { readonly manifest: PluginManifest<"storage">; readonly module: TypedModule<StoragePlugin, S> }
+    : {
+        readonly manifest: Omit<PluginManifest<"processor">, "stages"> & { stages: DeclaredStages<SK, Record<Stage, StageManifest>> };
+        readonly module: {
+          stages: DeclaredStages<SK, {
+            upload: TypedModule<UploadPlugin<InferParams<PU>>, SU>;
+            access: TypedModule<AccessPlugin<InferParams<PA>>, SA>;
+            post_save: TypedModule<PostSavePlugin, SP>;
+          }>;
+        };
+      };
+
+export function definePlugin(spec: any): DefinedPlugin<any> {
+  const emptySchema = () => ({
+    type: "object" as const,
+    properties: {},
+    additionalProperties: false as const,
+  });
+  const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
+  const base = {
+    id: spec.id,
+    version: spec.version,
+    apiVersion: (spec.apiVersion ?? 1) as 1,
+    kind: spec.kind as Kind,
+    entry: "index.js",
+    ...(spec.author !== undefined ? { author: spec.author } : {}),
+    defaultLocale: spec.defaultLocale,
+    messages: clone(spec.messages),
+  };
+
+  const extractModule = (d: any): StageModule<any> => ({
+    createInstance: d.createInstance,
+    ...(d.validateConfig ? { validateConfig: d.validateConfig } : {}),
+    ...(d.migrateConfig ? { migrateConfig: d.migrateConfig } : {}),
+  });
+
+  if (spec.kind === "processor") {
+    const manifestStages: Partial<Record<Stage, StageManifest>> = {};
+    const moduleStages: Record<string, StageModule<any>> = {};
+    for (const stage of ["upload", "access", "post_save"] as const) {
+      const desc = spec.stages?.[stage];
+      if (!desc) continue;
+      manifestStages[stage] = {
+        configSchemaVersion: desc.configSchemaVersion,
+        configSchema: desc.configSchema ? clone(desc.configSchema) : emptySchema(),
+        ...(stage === "upload" || stage === "access"
+          ? {
+              paramsSchema: desc.paramsSchema
+                ? clone(desc.paramsSchema)
+                : emptySchema(),
+            }
+          : {}),
+        ...(stage === "access" && desc.cacheable !== undefined
+          ? { cacheable: desc.cacheable }
+          : {}),
+      };
+      moduleStages[stage] = extractModule(desc);
+    }
+    return {
+      manifest: {
+        ...base,
+        kind: "processor",
+        stages: manifestStages,
+      },
+      module: { stages: moduleStages },
+    };
+  }
+
+  const configSchema = spec.configSchema ? clone(spec.configSchema) : emptySchema();
+  if (spec.kind === "storage") {
+    return {
+      manifest: {
+        ...base,
+        kind: "storage",
+        configSchemaVersion: spec.configSchemaVersion,
+        configSchema,
+        ...(spec.localDirectory
+          ? { localDirectory: clone(spec.localDirectory) }
+          : {}),
+        ...(spec.maxFileBytes !== undefined
+          ? { maxFileBytes: spec.maxFileBytes }
+          : {}),
+      },
+      module: extractModule(spec),
+    };
+  }
+
+  return {
+    manifest: {
+      ...base,
+      kind: "path",
+      configSchemaVersion: spec.configSchemaVersion,
+      configSchema,
+    },
+    module: extractModule(spec),
+  };
 }

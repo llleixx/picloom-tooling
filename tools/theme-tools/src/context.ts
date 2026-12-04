@@ -1,13 +1,20 @@
 import type {
   Config,
   Manifest,
+  OrganizationItem,
   Page,
   Snapshot,
   ThemeContext,
-  OrganizationItem,
   Upload,
 } from "@picloom/theme-sdk";
-import { assetPath, languages, messageText } from "./helpers";
+import {
+  assetPath,
+  formatMessage,
+  languages as knownLanguages,
+  resolveLocalizedValue,
+  supportedLocales,
+} from "./helpers";
+
 export const scenarios = [
   "ready",
   "loading",
@@ -17,8 +24,25 @@ export const scenarios = [
   "no-profiles",
   "login-error",
 ] as const;
+
 export type Scenario = (typeof scenarios)[number];
 const copy = <T>(value: T): T => structuredClone(value);
+
+function buildLanguageList(manifest: Manifest) {
+  const tags = [
+    ...new Set([...supportedLocales, ...Object.keys(manifest.messages)]),
+  ];
+  return tags.map((tag) => {
+    const known = knownLanguages.find((l) => l.tag === tag);
+    if (known) return { ...known };
+    let name = tag;
+    try {
+      name = new Intl.DisplayNames([tag], { type: "language" }).of(tag) ?? tag;
+    } catch {}
+    return { tag, name, direction: "ltr" };
+  });
+}
+
 export function createPreview(
   manifest: Manifest,
   config: Config,
@@ -27,22 +51,22 @@ export function createPreview(
   const listeners = new Set<(snapshot: Snapshot) => void>();
   const timers = new Set<ReturnType<typeof setTimeout>>();
   const motion = matchMedia("(prefers-color-scheme: dark)");
+  const languages = buildLanguageList(manifest);
+  const locales = languages.map((l) => l.tag);
+
   const state: Snapshot = {
     organization: { tagIds: [], collectionIds: [] },
     page: location.pathname === "/login" ? "login" : "home",
     site: {
       name: "Preview gallery",
-      homeTitle: "Preview gallery",
       description: "SIMULATED uploads and login · 模拟上传与登录",
       logoUrl: "",
       faviconUrl: "",
     },
     user: null,
     locale: manifest.defaultLocale,
-    locales: manifest.supportedLocales,
-    languages: languages.filter((language) =>
-      manifest.supportedLocales.includes(language.tag),
-    ),
+    locales,
+    languages,
     defaultLocale: manifest.defaultLocale,
     mode: "auto",
     dark: motion.matches,
@@ -74,9 +98,12 @@ export function createPreview(
     },
     notice: "",
   };
-  let scenario: Scenario = "ready",
-    alive = true;
-  const text = (en: string, zh: string) => (state.locale === "zh-CN" ? zh : en);
+
+  let scenario: Scenario = "ready";
+  let alive = true;
+  const text = (en: string, zh: string) =>
+    state.locale.startsWith("zh") ? zh : en;
+
   function emit() {
     if (alive) for (const listener of listeners) listener(copy(state));
   }
@@ -201,13 +228,13 @@ export function createPreview(
     emit();
   }
   motion.addEventListener("change", appearance);
-  const organizationItems: Record<"tags" | "collections", OrganizationItem[]> =
-    {
-      tags: [{ id: "mock-tag", name: "Sample tag / 示例标签" }],
-      collections: [
-        { id: "mock-collection", name: "Sample collection / 示例集合" },
-      ],
-    };
+  const organizationItems: Record<"tags" | "collections", OrganizationItem[]> = {
+    tags: [{ id: "mock-tag", name: "Sample tag / 示例标签" }],
+    collections: [
+      { id: "mock-collection", name: "Sample collection / 示例集合" },
+    ],
+  };
+
   const ctx: ThemeContext = {
     apiVersion: 1,
     config: copy(config),
@@ -227,18 +254,13 @@ export function createPreview(
       ).href;
     },
     t(key, params = {}) {
-      return messageText(manifest, state.locale, key).replace(
-        /\{(\w+)\}/g,
-        (match, name: string) => String(params[name] ?? match),
-      );
+      return formatMessage(manifest, state.locale, key, params);
     },
     localized(value) {
-      if (typeof value === "string") return value;
-      if (!value || typeof value !== "object" || Array.isArray(value))
-        return "";
-      return typeof value[state.locale] === "string"
-        ? (value[state.locale] as string)
-        : "";
+      return resolveLocalizedValue(value as any, state.locale, [
+        state.defaultLocale,
+        manifest.defaultLocale,
+      ]);
     },
     setLocale(language) {
       if (!state.locales.includes(language))
@@ -318,7 +340,7 @@ export function createPreview(
             if (!["http:", "https:"].includes(url.protocol)) throw Error();
             add(
               url.pathname.split("/").pop() || "remote-image",
-              1024,
+              0,
               sourceUrl,
             );
           } catch {
@@ -381,6 +403,7 @@ export function createPreview(
       emit();
     },
   };
+
   appearance();
   document.documentElement.lang = state.locale;
   return {
@@ -398,8 +421,8 @@ export function createPreview(
     dispose() {
       alive = false;
       clear();
-      listeners.clear();
       motion.removeEventListener("change", appearance);
+      listeners.clear();
     },
   };
 }

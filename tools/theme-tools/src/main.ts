@@ -4,7 +4,7 @@ import type { Page, ThemeModule } from "@picloom/theme-sdk";
 const root = document.getElementById("app")!;
 let instance: { dispose(): void } | undefined,
   generation = 0;
-const sourceModule = production ? "/entry.js" : "/src/entry.ts";
+const sourceModule = production ? "/entry.js" : "/src/index.ts";
 const runtime = createPreview(manifest, config, navigate);
 const preview = document.createElement("aside");
 preview.id = "picloom-preview-tools";
@@ -130,9 +130,10 @@ async function mount() {
         ),
     );
     if (current !== generation || cleaned) return;
-    const module: ThemeModule = await import(/* @vite-ignore */ sourceModule);
-    if (typeof module.mount !== "function")
-      throw Error("Theme must export mount(container, context)");
+    const loaded = await import(/* @vite-ignore */ sourceModule);
+    const module: ThemeModule = loaded.default ?? loaded;
+    if (typeof module?.mount !== "function")
+      throw Error("Theme must default-export defineTheme({ ... })");
     if (current !== generation || cleaned) return;
     mounted = await module.mount(container, context);
     if (!mounted || typeof mounted.dispose !== "function")

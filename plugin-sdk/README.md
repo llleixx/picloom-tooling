@@ -1,43 +1,57 @@
 # @picloom/plugin-sdk
 
-Public TypeScript interfaces and runtime helpers for Picloom plugins. Maintained
-in the independent [picloom-tooling](https://github.com/llleixx/picloom-tooling)
-workspace; plugin authors do not need an application or tooling checkout.
+Public TypeScript contracts and runtime helpers for Picloom plugins. Maintained in the independent [picloom-tooling](https://github.com/llleixx/picloom-tooling) workspace; plugin authors do not need an application or tooling checkout.
 
 Install from npm with Bun:
 
 ```sh
-bun add --dev @picloom/plugin-sdk@0.3.0 sharp@0.34.5
+bun add --dev @picloom/plugin-sdk@0.4.0 sharp@0.34.5
 ```
 
 ```ts
-import { PluginError, type Definition } from "@picloom/plugin-sdk";
+import { definePlugin, PluginError } from "@picloom/plugin-sdk";
 ```
 
-Use ESM with TypeScript `moduleResolution: "Bundler"` and Bun types. The SDK
-contains types for `path`, `storage`, and `processor` plugins, configuration,
-host services, errors, and file/stream helpers. It does not start Picloom.
+Subpath helpers:
 
-Use the host's `services.images.sharp` at runtime. Install Sharp as a development
-dependency for its public types; do not bundle a second native runtime. Bundle
-SDK runtime helpers with the plugin. Picloom does not install dependencies from ZIPs.
+- `@picloom/plugin-sdk`: `definePlugin`, `PluginError`, `isPluginError`, `logicalKey`, `retainStream`, `withAbortSignal`, and typed contracts (`config`, secrets, parameters, and message keys inferred from schema/messages).
+- `@picloom/plugin-sdk/fs`: `logicalKey`, `contained`, `safePath`, `writeStream`, `remove`, `retainStream`, `withAbortSignal`.
+- `@picloom/plugin-sdk/http`: `safeHttpUrl`, `timeoutSignal`, `withMultipart`.
+- `@picloom/plugin-sdk/scan`: `scanScope`, `encodeCursor`, `decodeCursor`.
+- `@picloom/plugin-sdk/testing`: `createTestServices`, `createTestContext`, `createMemoryFile`.
+
+Use `services.images.sharp` at runtime. Install Sharp only as a development dependency for TypeScript types; do not bundle a second native runtime. Bundle SDK runtime helpers with the plugin (`@picloom/plugin-tools` handles this automatically). Picloom installs plugins from ZIP archives and does not install dependencies declared inside the archive.
 
 ## Documentation
 
-- [Quick start](https://llleixx.github.io/picloom/development/plugin-tooling.html)
-- [Configuration and parameters](https://llleixx.github.io/picloom/development/plugin-config.html)
-- [Host services](https://llleixx.github.io/picloom/development/plugin-services.html)
-- [Schema reference](https://llleixx.github.io/picloom/development/schema.html)
-- [Messages and form hints](https://llleixx.github.io/picloom/development/package-localization.html)
+- [Quick start (中文)](https://llleixx.github.io/picloom/development/plugin-tooling.html)
+- [Configuration, secrets, and host capabilities (中文)](https://llleixx.github.io/picloom/development/plugin-config.html)
+- [Errors, cancellation, and packaging (中文)](https://llleixx.github.io/picloom/development/plugin-errors.html)
+- [Schema and localization (中文)](https://llleixx.github.io/picloom/development/schema.html)
 
 ## 中文
 
-本包提供插件类型和辅助函数，不包含 Picloom 服务。通过 npm 安装，开发流程见
-[快速开始](https://llleixx.github.io/picloom/development/plugin-tooling.html)。
+Picloom 插件公共 TypeScript 协议与运行辅助库，在独立的 [picloom-tooling](https://github.com/llleixx/picloom-tooling) 仓库维护，开发插件无需检出主仓库或工具链源码。
 
-安装和导入方式见上方示例，使用 Bun 1.4.4+。
+使用 Bun 从 npm 安装：
 
-运行时使用 `services.images.sharp`；Sharp 开发依赖用于类型检查，不将另一套原生库打入插件。
-SDK 辅助函数随插件打包，Picloom 不会安装 ZIP 中声明的依赖。插件以 ZIP 分发，无需发布到 npm。
+```sh
+bun add --dev @picloom/plugin-sdk@0.4.0 sharp@0.34.5
+```
 
-配置、密钥、Schema 和多语言规则统一查阅上方文档链接。
+子路径导出：
+
+- `@picloom/plugin-sdk`：`definePlugin`、`PluginError`、`isPluginError`、`logicalKey`、`retainStream`、`withAbortSignal` 及类型协议（从 Schema 与文案字典自动推导 `config`、机密、参数和文案键）。
+- `@picloom/plugin-sdk/fs`：`logicalKey`、`contained`、`safePath`、`writeStream`、`remove`、`retainStream`、`withAbortSignal`。
+- `@picloom/plugin-sdk/http`：`safeHttpUrl`、`timeoutSignal`、`withMultipart`。
+- `@picloom/plugin-sdk/scan`：`scanScope`、`encodeCursor`、`decodeCursor`。
+- `@picloom/plugin-sdk/testing`：`createTestServices`、`createTestContext`、`createMemoryFile`。
+
+运行时图片处理使用 `services.images.sharp`；`sharp` 开发依赖仅提供 TypeScript 类型，不要将另一套原生库打入插件。SDK 辅助函数随插件一起打包（`@picloom/plugin-tools` 自动处理），Picloom 通过 ZIP 安装插件，不会安装压缩包内声明的依赖。
+
+### 文档
+
+- [快速开始](https://llleixx.github.io/picloom/development/plugin-tooling.html)
+- [配置、机密与宿主能力](https://llleixx.github.io/picloom/development/plugin-config.html)
+- [错误、取消与打包](https://llleixx.github.io/picloom/development/plugin-errors.html)
+- [Schema 与多语言](https://llleixx.github.io/picloom/development/schema.html)

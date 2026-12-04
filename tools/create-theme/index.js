@@ -19,7 +19,6 @@ if (args.length === 1 && ["--help", "-h"].includes(args[0])) {
 } else {
   try {
     const target = resolve(args[0]);
-    // Refuse even empty existing directories: never merge into a user's project.
     await mkdir(target);
     const template = fileURLToPath(
       new URL("./dist/template/", import.meta.url),
@@ -31,7 +30,6 @@ if (args.length === 1 && ["--help", "-h"].includes(args[0])) {
         errorOnExist: true,
       });
     }
-    // Package managers may rename/omit .gitignore when packing, so ship it under a plain name.
     await rename(resolve(target, "gitignore"), resolve(target, ".gitignore"));
     const name =
       basename(target)
@@ -40,17 +38,20 @@ if (args.length === 1 && ["--help", "-h"].includes(args[0])) {
         .replace(/^[^a-z]+/, "")
         .slice(0, 80)
         .replace(/\.+$/, "") || "my-theme";
-    const manifestPath = resolve(target, "theme.json");
-    const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
-    manifest.id = `example.${name}`;
-    await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
+    const id = `example.${name}`;
+    const entryPath = resolve(target, "src/index.ts");
+    const entrySource = await readFile(entryPath, "utf8");
+    await writeFile(
+      entryPath,
+      entrySource.replace('id: "example.default"', `id: ${JSON.stringify(id)}`),
+    );
     const packagePath = resolve(target, "package.json");
     const pkg = JSON.parse(await readFile(packagePath, "utf8"));
     pkg.name = name;
     await writeFile(packagePath, JSON.stringify(pkg, null, 2) + "\n");
     const quotedDirectory = "'" + args[0].replaceAll("'", "'\\''") + "'";
     console.log(
-      `Created ${target}\n\nNext:\n  cd ${quotedDirectory}\n  bun install\n  bun run typecheck\n  bun run dev\n  bun run build\n\nUpload dist/${manifest.id}-${manifest.version}.zip to Picloom.`,
+      `Created ${target}\n\nNext:\n  cd ${quotedDirectory}\n  bun install\n  bun run typecheck\n  bun run dev\n  bun run build\n\nUpload dist/${id}-0.1.0.zip to Picloom.`,
     );
   } catch (error) {
     console.error(

@@ -1,13 +1,17 @@
 {
   "name": "@picloom/package-rules",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "type": "module",
   "license": "MIT",
-  "description": "Browser-safe package validation, localization and draft-value rules",
+  "description": "Unified identity, schema, localization and validation rules for Picloom extensions",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./validate": {
+      "types": "./dist/validate.d.ts",
+      "import": "./dist/validate.js"
     }
   },
   "files": [
@@ -16,14 +20,17 @@
     "README.md"
   ],
   "scripts": {
-    "build": "bun -e 'await require(\"node:fs/promises\").rm(\"dist\", {recursive: true, force: true})' && bun build index.ts --target=browser --format=esm --outfile=dist/index.js && bun run --bun tsc -p tsconfig.build.json",
+    "build": "bun -e 'await require(\"node:fs/promises\").rm(\"dist\", {recursive: true, force: true})' && bun build index.ts --target=browser --format=esm --outfile=dist/index.js && bun build validate.ts --target=bun --format=esm --outfile=dist/validate.js && bun run --bun tsc -p tsconfig.build.json",
     "prepack": "bun run build"
   },
   "publishConfig": {
     "access": "public"
   },
   "devDependencies": {
-    "typescript": "5.9.3"
+    "@types/bun": "1.4.5",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "typescript": "6.0.3"
   },
   "repository": {
     "type": "git",

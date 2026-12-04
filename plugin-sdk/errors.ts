@@ -1,37 +1,64 @@
-/** Public failure reasons shared by all plugins. Retryability is explicit. */
 export const pluginErrorCodes = [
-  // Persistent plugin settings are missing or invalid.
   "INVALID_CONFIG",
-  // Per-call parameters or input metadata are invalid.
   "INVALID_INPUT",
-  // Authentication failed or permission was denied.
   "ACCESS_DENIED",
-  // A required resource does not exist.
   "NOT_FOUND",
-  // Resource state conflicts with this operation.
   "CONFLICT",
-  // Size, capacity or quota exceeded (not request frequency).
   "RESOURCE_LIMIT",
-  // Request frequency or concurrency was limited.
   "RATE_LIMITED",
-  // The operation or format is unsupported.
   "UNSUPPORTED",
-  // Network connection, transfer or request timeout.
   "NETWORK",
-  // Local I/O failed without a more specific reason.
   "IO",
-  // Content is corrupt/incomplete or a response violates its protocol.
   "INVALID_DATA",
-  // An upstream service failed without a more specific reason.
   "SERVICE",
-  // Unclassified failure.
   "FAILED",
 ] as const;
+
 export type PluginErrorCode = (typeof pluginErrorCodes)[number];
 
-/** Unknown external plugin codes never become platform error codes. */
 export function normalizePluginErrorCode(code: string): PluginErrorCode {
   return pluginErrorCodes.includes(code as PluginErrorCode)
     ? (code as PluginErrorCode)
     : "FAILED";
+}
+
+export interface PluginErrorOptions {
+  retryable?: boolean;
+  cause?: unknown;
+}
+
+export class PluginError extends Error {
+  readonly retryable: boolean;
+
+  constructor(
+    public code: PluginErrorCode,
+    message: string,
+    options?: PluginErrorOptions,
+  ) {
+    super(
+      message,
+      options?.cause !== undefined ? { cause: options.cause } : undefined,
+    );
+    this.name = "PluginError";
+    this.retryable = options?.retryable === true;
+  }
+
+  static [Symbol.hasInstance](value: unknown): boolean {
+    return isPluginError(value);
+  }
+}
+
+/** Structural error protocol across independently bundled plugin packages. */
+export function isPluginError(error: unknown): error is Error & {
+  code: string;
+  retryable: boolean;
+} {
+  if (!error || typeof error !== "object") return false;
+  const e = error as Partial<PluginError>;
+  return (
+    e.name === "PluginError" &&
+    typeof e.message === "string" &&
+    typeof e.code === "string" &&
+    typeof e.retryable === "boolean"
+  );
 }

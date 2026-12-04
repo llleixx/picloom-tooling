@@ -1,57 +1,64 @@
 # @picloom/theme-sdk
 
-TypeScript contracts for trusted Picloom home and login themes.
-Create a project with `bun create @picloom/theme@0.1.3 ./my-theme`, or install
-the types with `bun add --dev @picloom/theme-sdk@0.2.0`.
+TypeScript contracts and browser helpers for trusted Picloom home and login themes.
+Create a project with `bun create @picloom/theme@0.2.0 ./my-theme`, or install with `bun add --dev @picloom/theme-sdk@0.3.0`.
 
 ```ts
-import type { ThemeContext } from "@picloom/theme-sdk";
+import { defineTheme } from "@picloom/theme-sdk";
 
-export function mount(container: HTMLElement, context: ThemeContext) {
-  const unsubscribe = context.subscribe((state) => {
-    container.textContent = state.site.name;
-  });
-  return { dispose() { unsubscribe(); container.replaceChildren(); } };
-}
+export default defineTheme({
+  id: "example.my-theme",
+  version: "1.0.0",
+  defaultLocale: "en-US",
+  messages: {
+    "en-US": { "package.name": "My theme", "package.description": "A gallery home page" },
+  },
+  pages: ["home"],
+  mount(container, context) {
+    const unsubscribe = context.subscribe((state) => {
+      container.textContent = state.site.name;
+    });
+    return {
+      dispose() {
+        unsubscribe();
+        container.replaceChildren();
+      },
+    };
+  },
+});
 ```
 
-Bundle your own framework and dispose listeners and framework instances when unmounted.
-The host injects runtime capabilities; do not import application-internal modules.
-Theme configuration and package assets are public. Theme code is trusted and login
-themes can read entered credentials; install reviewed packages only.
+For Vue 3 themes, `@picloom/theme-sdk/vue` exports `useTheme(context)`, which returns `{ ctx, config, state, t, localized, formatLink }` — binding the snapshot into a reactive `shallowRef` (`state`), tracking `state.value.locale` and `state.value.copy.format` automatically inside `t`, `localized`, and `formatLink`, and cleaning up subscriptions on unmount.
 
-Use `@picloom/create-theme` for a standalone Vue project using the independently maintained
-template in `tools/create-theme/template/`. Horizon in the separate `picloom-extensions/themes/horizon` project is the advanced example.
+Signed-in themes can use `organization.list(kind, query)` and `organization.create(kind, name)` with `kind: "tags" | "collections"` to search or create categories, and `organization.select({ tagIds, collectionIds })` to set initial categories for queued uploads.
 
-SDK snapshots and helpers are framework-independent. In Vue themes, assign each `subscribe()` snapshot to a local ref and derive computed values from that ref. Calls such as `t()`, `localized()` and `links.format()` do not establish reactive dependencies in the theme's bundled Vue runtime: do not cache their results in a computed value without explicitly depending on the relevant snapshot fields (`locale` or `copy.format`). The examples call these helpers during rendering, which is triggered by their snapshot subscription. Configuration is fixed for a mount; draft changes are picked up when a new preview is loaded.
+Bundle your own framework and dispose listeners and framework instances when unmounted. Theme configuration and package assets are public. Theme code is trusted and login themes can read entered credentials; install reviewed packages only.
 
-Core errors and notifications in snapshots are translated at display time and update with the current language. Recognized error codes use core dictionaries; unknown errors preserve their original text. Themes continue to receive strings and do not need access to core translation keys. Language changes do not restart notification dismissal timers.
+## Development tools
 
-Signed-in themes can use `organization.list(kind, query)` and `organization.create(kind, name)`
-with `kind: "tags" | "collections"` to search or create their own categories. Lists return
-`{ items, total }` and support `q`, `limit` (1–100, default 50), and `offset` (default 0).
-`organization.select({ tagIds, collectionIds })` updates `snapshot.organization`; each queue
-entry keeps its selection from `uploads.add()` or `uploads.addUrls()`. Hide category controls
-for guests. Category selection does not change the uploader or upload profile.
-
-登录后的主题可通过 `organization.list(kind, query)` 搜索、分页，通过
-`organization.create(kind, name)` 创建当前用户范围内的标签或集合；`kind` 为
-`tags` 或 `collections`。`organization.select({ tagIds, collectionIds })` 更新快照中的
-初始归类，上传入队时固定该选择。游客不显示归类选择；选择不会改变上传身份或配置。
+`@picloom/theme-tools` provides the `picloom-theme` CLI (`dev`, `preview`, `build`, `check`) with built-in Vite + Vue bundling, `theme.json` extraction, and ZIP packaging. `@picloom/create-theme` scaffolds a standalone project.
 
 ## Documentation
 
-- [Quick start](https://llleixx.github.io/picloom/development/theme-tooling.html)
-- [Theme protocol and localized configuration](https://llleixx.github.io/picloom/development/themes.html)
-- [Schema reference](https://llleixx.github.io/picloom/development/schema.html)
-- [Messages and form hints](https://llleixx.github.io/picloom/development/package-localization.html)
+- [Quick start (中文)](https://llleixx.github.io/picloom/development/theme-tooling.html)
+- [Theme development guide (中文)](https://llleixx.github.io/picloom/development/themes.html)
+- [Configuration schema and localization (中文)](https://llleixx.github.io/picloom/development/schema.html)
 
-## Development tools / 开发工具
+## 中文
 
-This package exports types only. `@picloom/theme-tools` provides the `picloom-theme`
-CLI for simulated preview, Vite builds and ZIP packaging. `@picloom/create-theme`
-generates a project using both packages. Framework plugins remain in the theme's
-Vite configuration; no development tools are bundled into the theme.
+Picloom 首页与登录页主题的 TypeScript 协议和浏览器端辅助库。可使用 `bun create @picloom/theme@0.2.0 ./my-theme` 创建独立工程，或通过 `bun add --dev @picloom/theme-sdk@0.3.0` 安装。
 
-SDK 仅维护主题与宿主之间的公共类型协议。模拟预览、构建和 ZIP 打包由
-`@picloom/theme-tools` 统一维护，脚手架负责生成项目。消费项目使用 `@picloom/theme-sdk@0.2.0`，无需引用本地源码或压缩包。
+- `@picloom/theme-sdk`：提供单点声明 `defineTheme` 与浏览器端主题运行协议。
+- `@picloom/theme-sdk/vue`：面向 Vue 3 提供 `useTheme(context)`，返回 `{ ctx, config, state, t, localized, formatLink }`，自动同步响应式快照、当前语言和复制格式，并在组件卸载时清理订阅。
+
+已登录状态下可通过 `organization.list(kind, query)`、`organization.create(kind, name)`（`kind: "tags" | "collections"`）检索或新建标签与集合，并通过 `organization.select({ tagIds, collectionIds })` 设置待上传图片的初始归类。
+
+主题需自行打包前端框架，并在卸载时销毁监听器与框架实例。主题配置和包内静态资源公开可见；主题代码在同源受信环境运行，登录页主题可接触输入的凭据，仅安装经过审查的主题包。
+
+### 开发工具与文档
+
+`@picloom/theme-tools` 提供 `picloom-theme` CLI（`dev`、`preview`、`build`、`check`），内置 Vite + Vue 构建、`theme.json` 提取与 ZIP 打包；`@picloom/create-theme` 用于生成独立主题工程。
+
+- [快速开始](https://llleixx.github.io/picloom/development/theme-tooling.html)
+- [主题开发指南](https://llleixx.github.io/picloom/development/themes.html)
+- [配置 Schema 与多语言](https://llleixx.github.io/picloom/development/schema.html)

@@ -1,14 +1,13 @@
-{
-  "id": "example.default",
-  "version": "0.1.0",
-  "apiVersion": 1,
-  "defaultLocale": "en-US",
-  "supportedLocales": [
-    "zh-CN",
-    "en-US"
-  ],
-  "nameKey": "package.name",
-  "messages": {
+import { createApp } from "vue";
+import { defineTheme } from "@picloom/theme-sdk";
+import Page from "./Page.vue";
+import "./style.css";
+
+export default defineTheme({
+  id: "example.default",
+  version: "0.1.0",
+  defaultLocale: "en-US",
+  messages: {
     "en-US": {
       "package.name": "Default theme",
       "profiles.required": "No usable default upload profile. Please select a profile.",
@@ -55,7 +54,7 @@
       "organization.collections": "Collections",
       "organization.search": "Search or enter a name",
       "organization.create": "Create",
-      "organization.queueHint": "Selections are fixed when each image enters the queue."
+      "organization.queueHint": "Selections are fixed when each image enters the queue.",
     },
     "zh-CN": {
       "package.name": "默认主题",
@@ -103,18 +102,16 @@
       "organization.collections": "集合",
       "organization.search": "搜索或输入名称",
       "organization.create": "创建",
-      "organization.queueHint": "每张图片保留入队时的归类选择。"
-    }
-  },
-  "pages": {
-    "home": {
-      "entry": "entry.js"
+      "organization.queueHint": "每张图片保留入队时的归类选择。",
     },
-    "login": {
-      "entry": "entry.js"
-    }
   },
-  "styles": [
-    "style.css"
-  ]
-}
+  mount(container, context) {
+    const app = createApp(Page, { context });
+    app.mount(container);
+    return {
+      dispose() {
+        app.unmount();
+      },
+    };
+  },
+});

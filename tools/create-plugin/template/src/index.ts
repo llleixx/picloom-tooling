@@ -1,19 +1,13 @@
-import { PluginError, type Definition } from "@picloom/plugin-sdk";
-import manifest from "../plugin.json";
+import { definePlugin, PluginError } from "@picloom/plugin-sdk";
 
-// Narrow JSON strings through validation, rather than duplicating identity values.
-const { kind, apiVersion } = manifest;
-if (kind !== "path" || apiVersion !== 1)
-  throw new Error("This implementation requires kind=path and apiVersion=1");
-
-export default {
-  id: manifest.id,
+export default definePlugin({
+  id: "example.my-plugin",
+  version: "0.1.0",
+  kind: "path",
   defaultLocale: "en-US",
-  nameKey: "package.name",
-  messages: { "en-US": { "package.name": "My date path" } },
-  version: manifest.version,
-  kind,
-  apiVersion,
+  messages: {
+    "en-US": { "package.name": "My date path" },
+  },
   configSchemaVersion: 1,
   async createInstance() {
     return {
@@ -27,8 +21,9 @@ export default {
           "image/svg+xml": "svg",
         };
         const extension = extensions[metadata.mimeType ?? ""];
-        if (!extension)
+        if (!extension) {
           throw new PluginError("UNSUPPORTED", "Unsupported image format");
+        }
         const date = new Date(record.createdAt)
           .toISOString()
           .slice(0, 10)
@@ -37,4 +32,4 @@ export default {
       },
     };
   },
-} satisfies Definition<"path">;
+});

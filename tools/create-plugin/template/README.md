@@ -1,39 +1,45 @@
 # My Picloom plugin
 
-A date-path plugin project for Bun 1.4.4+.
+A Picloom plugin project for Bun 1.4.5+.
 
 ## Develop
 
 ```sh
 bun install
 bun run typecheck
+bun run check
 bun run build
 ```
 
-- `plugin.json`: set your plugin ID and version.
-- `src/index.ts`: edit localized names, configuration and path generation. The starter uses UTC dates and accepts empty configuration `{}`.
-- `package.json`: dependencies and commands. Type checking runs separately from builds.
-- `dist/<plugin-id>-<version>.zip`: the built plugin, containing the manifest and bundled entry.
-
-Builds load the entry, so keep module-level code free of external side effects. Use `services.images.sharp` for runtime image processing; the Sharp dependency supplies development types.
+- `src/index.ts`: plugin declaration (`definePlugin`) with ID, version, localized messages, configuration schema and runtime implementation. Set `"package.name"` and an optional `"package.description"` in `messages[defaultLocale]`.
+- `package.json`, `tsconfig.json`: dependencies, scripts and TypeScript configuration.
+- `dist/<plugin-id>-<version>.zip`: installable archive built by `bun run build` containing the generated `plugin.json` manifest and bundled code.
 
 ## Install
 
-As Owner, upload the ZIP in Picloom plugin management. Select the plugin in an upload profile with an available storage group, then upload an image and open its link.
+Upload `dist/<plugin-id>-<version>.zip` as Owner on Picloom's **Plugins** page. Increment `version` in `src/index.ts` before building a new release, upload the new ZIP, and apply the upgrade preview to existing configurations.
 
-After changes, increment `plugin.json.version`, rebuild and install. Select the new version in the upload profile and apply the migration preview; existing configurations do not switch automatically.
-
-[Plugin tutorial](https://llleixx.github.io/picloom/development/plugin-tooling.html) · [Packaging and upgrades](https://llleixx.github.io/picloom/development/plugin-release.html)
+[Plugin tutorial (中文)](https://llleixx.github.io/picloom/development/plugin-tooling.html)
 
 ## 中文
 
-使用 Bun 1.4.4+，依次运行上方安装、类型检查和构建命令。
+面向 Bun 1.4.5+ 的 Picloom 插件项目。
 
-- `plugin.json`：修改插件 ID 与版本。
-- `src/index.ts`：修改多语言名称、配置与路径生成。初始实现使用 UTC 日期，接受空配置 `{}`。
-- `package.json`：依赖与命令，类型检查和构建分别执行。
-- `dist/<插件ID>-<版本>.zip`：包含清单与打包入口的安装包。
+### 开发
 
-构建会加载入口，避免在模块顶层执行远端操作。图片处理使用宿主的 `services.images.sharp`；Sharp 开发依赖用于类型检查。
+```sh
+bun install
+bun run typecheck
+bun run check
+bun run build
+```
 
-以 Owner 在插件管理中安装 ZIP，在上传配置中选择插件并关联可用存储组，上传图片后打开返回链接。更新时增加清单版本、重新构建安装，再在上传配置中选择新版并应用迁移预览；已有配置不会自动切换。
+- `src/index.ts`：通过 `definePlugin` 声明插件 ID、版本、多语言文案、配置 Schema 与运行实现。在 `messages[defaultLocale]` 中设置 `"package.name"`，并可按需添加 `"package.description"`。
+- `package.json`、`tsconfig.json`：项目依赖、脚本命令与 TypeScript 配置。
+- `dist/<插件ID>-<版本>.zip`：`bun run build` 输出的安装包，包含自动生成的 `plugin.json` 清单与打包代码。
+
+### 安装
+
+以 Owner 在 Picloom **插件** 页面上传 `dist/<插件ID>-<版本>.zip`。发布新版本前递增 `src/index.ts` 中的 `version`，重新构建上传后对已有配置执行升级预览并应用。
+
+[插件教程](https://llleixx.github.io/picloom/development/plugin-tooling.html)

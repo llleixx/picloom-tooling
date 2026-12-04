@@ -1,39 +1,30 @@
 # @picloom/plugin-tools
 
-Build Picloom plugins with Bun 1.4.4+. The only public interface is the CLI:
+Build and validate Picloom plugins with Bun 1.4.5+.
+Install with `bun add --dev @picloom/plugin-tools@0.2.0`.
 
 ```json
 {
   "typecheck": "bun run --bun tsc --noEmit",
-  "build": "bun --bun picloom-plugin build"
+  "build": "bun --bun picloom-plugin build",
+  "check": "bun --bun picloom-plugin check"
 }
 ```
 
-Run from the plugin directory. The tool bundles `src/index.ts` as `index.js`, checks
-`plugin.json` and the default export, and writes `dist/<id>-<version>.zip` using
-fflate. The ZIP contains exactly `plugin.json` and `index.js`, with limits of
-20 MiB compressed and 50 MiB expanded. No system zip or Node/npm CLI is needed.
-Type checking is separate. Once identity is valid, a build removes the previous
-ZIP of that identity before subsequent checks, so failures cannot leave stale output.
+Run from the plugin directory:
 
-The single entry layout is a tool convention, not a restriction on the host protocol.
-Bun/Node builtins may remain external; ordinary dependencies and SDK helpers must
-be bundled. Additional build outputs and runtime Sharp imports are rejected.
-Use the host's `services.images.sharp`; install Sharp only for development types.
+- Bundles `src/index.ts` (exporting `definePlugin({...})`) into `index.js` and extracts static metadata into `plugin.json`.
+- Bundles optional `src/workers/*.ts` into `workers/*.js` and records them in `plugin.json#workers` for `services.package.createWorker(...)`.
+- Includes optional `assets/**`, `licenses/**`, `LICENSE*`, and `THIRD_PARTY_NOTICES` files in `dist/<id>-<version>.zip` (up to 20 MiB compressed, 50 MiB expanded, 512 entries).
 
-Build evaluates your entry to check identity. Keep top-level code free of network
-requests and other external side effects. This is not a sandbox, and the host still
-validates packages independently on installation. No programmatic API, simulator,
-watch service or custom configuration is provided.
+Bun/Node builtins remain external; ordinary dependencies and SDK helpers are bundled. Runtime Sharp imports are rejected — use `services.images.sharp` at runtime and install `sharp` only for development types. Keep module top-level code free of external network requests.
 
 ## 中文
 
-`@picloom/plugin-sdk` 保留公共协议和通用运行时辅助函数；脚手架只生成初始项目；
-本包提供统一构建命令 `picloom-plugin build`，不公开函数 API。
-类型检查由项目单独执行。工具将源码和依赖合并，检查清单与默认导出，使用 fflate
-生成只有清单与入口的 ZIP；压缩大小上限 20 MiB，解压大小上限 50 MiB。
-有效身份确定后先清除同名旧包，失败不保留过期产物。无需系统 zip。
+使用 Bun 1.4.5+ 构建和校验 Picloom 插件。通过 `bun add --dev @picloom/plugin-tools@0.2.0` 安装，提供 CLI 命令 `picloom-plugin build` 与 `picloom-plugin check`：
 
-`src/index.ts` → `index.js` 是工具约定，不收紧宿主协议。Sharp 运行时使用宿主实例，
-额外构建输出和未打包普通依赖被拒绝。构建会执行入口，不是沙箱，顶层代码应避免外部副作用。
-宿主独立执行安装校验。工具提供构建 CLI，不提供模拟宿主、热更新或额外资源打包。
+- 从 `src/index.ts` 的 `definePlugin({...})` 默认导出提取静态元数据生成 `plugin.json`，并将入口与依赖打包为 `index.js`。
+- 将可选的 `src/workers/*.ts` 打包为 `workers/*.js`，并写入 `plugin.json#workers` 供 `services.package.createWorker(...)` 调用。
+- 将可选的 `assets/**`、`licenses/**`、`LICENSE*` 和 `THIRD_PARTY_NOTICES` 一并打入 `dist/<id>-<version>.zip`（压缩上限 20 MiB，解压上限 50 MiB，最多 512 个文件）。
+
+Bun／Node 内置模块保持外部引用，常规依赖与 SDK 辅助函数随包打入。构建会拒绝运行时导入 `sharp`——运行时图片处理使用 `services.images.sharp`，`sharp` 仅作为开发依赖提供类型；模块顶层代码应避免发起外部网络请求。
