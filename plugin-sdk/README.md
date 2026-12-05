@@ -24,10 +24,10 @@ Use `services.images.sharp` at runtime. Install Sharp only as a development depe
 
 ## Documentation
 
-- [Quick start (中文)](https://llleixx.github.io/picloom/development/plugin-tooling.html)
-- [Configuration, secrets, and host capabilities (中文)](https://llleixx.github.io/picloom/development/plugin-config.html)
-- [Errors, cancellation, and packaging (中文)](https://llleixx.github.io/picloom/development/plugin-errors.html)
-- [Schema and localization (中文)](https://llleixx.github.io/picloom/development/schema.html)
+- [Quick start](https://llleixx.github.io/picloom/development/plugin-tooling.html)
+- [Configuration, secrets, and host capabilities](https://llleixx.github.io/picloom/development/plugin-config.html)
+- [Errors, cancellation, and packaging](https://llleixx.github.io/picloom/development/plugin-errors.html)
+- [Schema and localization](https://llleixx.github.io/picloom/development/schema.html)
 
 ## 中文
 
@@ -51,7 +51,7 @@ bun add --dev @picloom/plugin-sdk@0.4.0 sharp@0.34.5
 
 ### 文档
 
-- [快速开始](https://llleixx.github.io/picloom/development/plugin-tooling.html)
-- [配置、机密与宿主能力](https://llleixx.github.io/picloom/development/plugin-config.html)
-- [错误、取消与打包](https://llleixx.github.io/picloom/development/plugin-errors.html)
-- [Schema 与多语言](https://llleixx.github.io/picloom/development/schema.html)
+- [快速开始](https://llleixx.github.io/picloom/zh/development/plugin-tooling.html)
+- [配置、机密与宿主能力](https://llleixx.github.io/picloom/zh/development/plugin-config.html)
+- [错误、取消与打包](https://llleixx.github.io/picloom/zh/development/plugin-errors.html)
+- [Schema 与多语言](https://llleixx.github.io/picloom/zh/development/schema.html)

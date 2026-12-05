@@ -40,9 +40,9 @@ Bundle your own framework and dispose listeners and framework instances when unm
 
 ## Documentation
 
-- [Quick start (中文)](https://llleixx.github.io/picloom/development/theme-tooling.html)
-- [Theme development guide (中文)](https://llleixx.github.io/picloom/development/themes.html)
-- [Configuration schema and localization (中文)](https://llleixx.github.io/picloom/development/schema.html)
+- [Quick start](https://llleixx.github.io/picloom/development/theme-tooling.html)
+- [Theme development guide](https://llleixx.github.io/picloom/development/themes.html)
+- [Configuration schema and localization](https://llleixx.github.io/picloom/development/schema.html)
 
 ## 中文
 
@@ -59,6 +59,6 @@ Picloom 首页与登录页主题的 TypeScript 协议和浏览器端辅助库。
 
 `@picloom/theme-tools` 提供 `picloom-theme` CLI（`dev`、`preview`、`build`、`check`），内置 Vite + Vue 构建、`theme.json` 提取与 ZIP 打包；`@picloom/create-theme` 用于生成独立主题工程。
 
-- [快速开始](https://llleixx.github.io/picloom/development/theme-tooling.html)
-- [主题开发指南](https://llleixx.github.io/picloom/development/themes.html)
-- [配置 Schema 与多语言](https://llleixx.github.io/picloom/development/schema.html)
+- [快速开始](https://llleixx.github.io/picloom/zh/development/theme-tooling.html)
+- [主题开发指南](https://llleixx.github.io/picloom/zh/development/themes.html)
+- [配置 Schema 与多语言](https://llleixx.github.io/picloom/zh/development/schema.html)

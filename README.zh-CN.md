@@ -28,7 +28,7 @@ bun create @picloom/theme@0.2.0 ./my-theme
 
 在 `src/index.ts` 的 `messages[defaultLocale]` 中填写 `"package.name"` 作为显示名称，可填写 `"package.description"` 作为简介。其他语言使用相同的键。
 
-[插件教程](https://llleixx.github.io/picloom/development/plugin-tooling.html) · [主题教程](https://llleixx.github.io/picloom/development/theme-tooling.html) · [应用仓库](https://github.com/llleixx/picloom) · [官方扩展](https://github.com/llleixx/picloom-extensions)
+[插件教程](https://llleixx.github.io/picloom/zh/development/plugin-tooling.html) · [主题教程](https://llleixx.github.io/picloom/zh/development/theme-tooling.html) · [应用仓库](https://github.com/llleixx/picloom) · [官方扩展](https://github.com/llleixx/picloom-extensions)
 
 ## 开发
 
@@ -53,4 +53,4 @@ bun run dev:sync -- ../picloom ../picloom-extensions
 
 命令构建本地包、更新目标仓库依赖并安装，也可传入独立插件或主题项目路径。验证后运行 `bun run dev:registry -- <目标目录>` 恢复 npm 依赖，再在目标目录执行 `bun install` 更新锁文件。
 
-工具链维护细节见[工具链维护](https://llleixx.github.io/picloom/development/tooling-maintenance.html)。
+工具链维护细节见[工具链维护](https://llleixx.github.io/picloom/zh/development/tooling-maintenance.html)。

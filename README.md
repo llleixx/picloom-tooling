@@ -28,7 +28,7 @@ bun create @picloom/theme@0.2.0 ./my-theme
 
 In `src/index.ts`, set the display name in `messages[defaultLocale]["package.name"]` and add `"package.description"` for an optional summary. Use the same keys for translations.
 
-[Plugin tutorial (中文)](https://llleixx.github.io/picloom/development/plugin-tooling.html) · [Theme tutorial (中文)](https://llleixx.github.io/picloom/development/theme-tooling.html) · [Application](https://github.com/llleixx/picloom) · [Official extensions](https://github.com/llleixx/picloom-extensions)
+[Plugin tutorial](https://llleixx.github.io/picloom/development/plugin-tooling.html) · [Theme tutorial](https://llleixx.github.io/picloom/development/theme-tooling.html) · [Application](https://github.com/llleixx/picloom) · [Official extensions](https://github.com/llleixx/picloom-extensions)
 
 ## Develop
 
@@ -53,4 +53,4 @@ bun run dev:sync -- ../picloom ../picloom-extensions
 
 This builds local packages, updates consumer dependencies and installs them. You can also pass a standalone plugin or theme project. Afterwards, run `bun run dev:registry -- <target>` to restore npm dependencies, then `bun install` in the target to update its lockfile.
 
-See [tooling maintenance (中文)](https://llleixx.github.io/picloom/development/tooling-maintenance.html).
+See [tooling maintenance](https://llleixx.github.io/picloom/development/tooling-maintenance.html).

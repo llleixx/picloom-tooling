@@ -19,7 +19,7 @@ bun run build
 
 Upload `dist/<plugin-id>-<version>.zip` as Owner on Picloom's **Plugins** page. Increment `version` in `src/index.ts` before building a new release, upload the new ZIP, and apply the upgrade preview to existing configurations.
 
-[Plugin tutorial (中文)](https://llleixx.github.io/picloom/development/plugin-tooling.html)
+[Plugin tutorial](https://llleixx.github.io/picloom/development/plugin-tooling.html)
 
 ## 中文
 
@@ -42,4 +42,4 @@ bun run build
 
 以 Owner 在 Picloom **插件** 页面上传 `dist/<插件ID>-<版本>.zip`。发布新版本前递增 `src/index.ts` 中的 `version`，重新构建上传后对已有配置执行升级预览并应用。
 
-[插件教程](https://llleixx.github.io/picloom/development/plugin-tooling.html)
+[插件教程](https://llleixx.github.io/picloom/zh/development/plugin-tooling.html)

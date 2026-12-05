@@ -29,7 +29,7 @@ bun run preview
 
 Upload `dist/<theme-id>-<version>.zip` as Owner on Picloom's **Themes** page, configure, preview and apply. Increment `version` in `src/index.ts` before building a new release.
 
-[Theme tutorial (中文)](https://llleixx.github.io/picloom/development/theme-tooling.html) · [Theme development guide (中文)](https://llleixx.github.io/picloom/development/themes.html)
+[Theme tutorial](https://llleixx.github.io/picloom/development/theme-tooling.html) · [Theme development guide](https://llleixx.github.io/picloom/development/themes.html)
 
 ## 中文
 
@@ -62,4 +62,4 @@ bun run preview
 
 以 Owner 在 Picloom **主题** 页面上传 `dist/<主题ID>-<版本>.zip`，完成配置、预览后应用。发布新版本前递增 `src/index.ts` 中的 `version`。
 
-[主题教程](https://llleixx.github.io/picloom/development/theme-tooling.html) · [主题开发指南](https://llleixx.github.io/picloom/development/themes.html)
+[主题教程](https://llleixx.github.io/picloom/zh/development/theme-tooling.html) · [主题开发指南](https://llleixx.github.io/picloom/zh/development/themes.html)
