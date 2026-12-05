@@ -5,8 +5,8 @@ import { strToU8, zipSync } from "fflate";
 import { assetPath, type PluginManifest } from "@picloom/package-rules";
 import { validatePluginManifest } from "@picloom/package-rules/validate";
 
-const MAX_EXPANDED_BYTES = 50 * 1024 * 1024;
-const MAX_ZIP_BYTES = 20 * 1024 * 1024;
+const MAX_EXPANDED_BYTES = 400 * 1024 * 1024;
+const MAX_ZIP_BYTES = 200 * 1024 * 1024;
 const MAX_ENTRIES = 512;
 
 async function cleanArchiveOutputs() {
@@ -180,7 +180,7 @@ export async function buildPlugin(): Promise<string> {
       throw new Error(`Plugin exceeds Picloom's ${MAX_ENTRIES} file limit`);
     }
     if (totalBytes > MAX_EXPANDED_BYTES) {
-      throw new Error("Plugin expanded content exceeds Picloom's 50 MiB limit");
+      throw new Error("Plugin expanded content exceeds Picloom's 400 MiB limit");
     }
     entries[archivePath] = bytes;
   };
@@ -214,7 +214,7 @@ export async function buildPlugin(): Promise<string> {
 
   const zip = zipSync(entries);
   if (zip.byteLength > MAX_ZIP_BYTES) {
-    throw new Error("Plugin ZIP exceeds Picloom's 20 MiB upload limit");
+    throw new Error("Plugin ZIP exceeds Picloom's 200 MiB upload limit");
   }
   await mkdir("dist", { recursive: true });
   await Bun.write(output, zip);

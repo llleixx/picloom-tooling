@@ -19,7 +19,7 @@
 常规开发直接使用 npm 脚手架，不需要 clone 本仓库：
 
 ```sh
-bun create @picloom/plugin@0.2.0 ./my-plugin
+bun create @picloom/plugin@0.2.1 ./my-plugin
 # 可选：--kind path|storage|upload|access|post-save
 bun create @picloom/theme@0.2.0 ./my-theme
 ```

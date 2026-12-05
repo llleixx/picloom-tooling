@@ -3,9 +3,9 @@
 Scaffold a standalone Picloom plugin project with Bun 1.4.5+.
 
 ```sh
-bun create @picloom/plugin@0.2.0 ./my-plugin
+bun create @picloom/plugin@0.2.1 ./my-plugin
 # Or choose a starter kind:
-# bun create @picloom/plugin@0.2.0 ./my-plugin --kind path|storage|upload|access|post-save
+# bun create @picloom/plugin@0.2.1 ./my-plugin --kind path|storage|upload|access|post-save
 cd my-plugin
 bun install
 bun run typecheck

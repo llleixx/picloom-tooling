@@ -19,7 +19,7 @@ SDKs, build/preview tools and project generators for Picloom extension authors. 
 Use the npm creators directly; no checkout of this repository is required:
 
 ```sh
-bun create @picloom/plugin@0.2.0 ./my-plugin
+bun create @picloom/plugin@0.2.1 ./my-plugin
 # Optional: --kind path|storage|upload|access|post-save
 bun create @picloom/theme@0.2.0 ./my-theme
 ```
