@@ -16,10 +16,65 @@ const semverPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const scopedNamePattern = /^@picloom\/([a-z0-9-]+)$/;
 const commitHeaderPattern = /^([a-z]+)(?:\(([^)]+)\))?(!)?:\s*(.+)$/;
 
+type ChangelogCategory =
+  | "Added"
+  | "Changed"
+  | "Deprecated"
+  | "Removed"
+  | "Fixed"
+  | "Security";
+
+const categoryOrder: ChangelogCategory[] = [
+  "Added",
+  "Changed",
+  "Deprecated",
+  "Removed",
+  "Fixed",
+  "Security",
+];
+
 export interface CommitRecord {
   sha: string;
   subject: string;
   body?: string;
+}
+
+function capitalizeSummary(text: string): string {
+  const trimmed = text.trim();
+  return /^[a-z](?![A-Z])/.test(trimmed)
+    ? `${trimmed[0]!.toUpperCase()}${trimmed.slice(1)}`
+    : trimmed;
+}
+
+function commitLink(repo: string, sha: string): string {
+  return `[${sha.slice(0, 7)}](https://github.com/${repo}/commit/${sha})`;
+}
+
+function classifyCommit(
+  type: string,
+  scope: string | undefined,
+  isBreaking: boolean,
+): ChangelogCategory | null {
+  if (type === "security" || (type === "fix" && scope === "security")) {
+    return "Security";
+  }
+  if (isBreaking) return "Changed";
+  if (scope && ["ci", "test", "tests", "docs", "release", "dev", "lint", "build"].includes(scope)) return null;
+  switch (type) {
+    case "feat":
+      return "Added";
+    case "perf":
+    case "style":
+      return "Changed";
+    case "deprecate":
+      return "Deprecated";
+    case "remove":
+      return "Removed";
+    case "fix":
+      return "Fixed";
+    default:
+      return null;
+  }
 }
 
 export function compareSemver(a: string, b: string): number {
@@ -89,13 +144,15 @@ export function formatToolingReleaseNotes(input: {
   version: string;
   tag: string;
   sha: string;
+  date?: string | null;
   previousTag?: string | null;
   commits?: CommitRecord[];
 }): string {
-  const breaking: string[] = [];
-  const features: string[] = [];
-  const fixes: string[] = [];
-  const other: string[] = [];
+  const buckets = new Map<ChangelogCategory, string[]>(
+    categoryOrder.map((c) => [c, []]),
+  );
+  const breakingItems: string[] = [];
+  const refactorFallback: string[] = [];
 
   for (const commit of [...(input.commits ?? [])].reverse()) {
     const match = commitHeaderPattern.exec(commit.subject);
@@ -104,40 +161,52 @@ export function formatToolingReleaseNotes(input: {
     )?.[1];
     if (!match) {
       if (bodyBreaking) {
-        breaking.push(
-          `- ${commit.subject} — ${bodyBreaking.trim()} (\`${commit.sha.slice(0, 7)}\`)`,
+        breakingItems.push(
+          `- **Breaking:** ${capitalizeSummary(commit.subject)} — ${bodyBreaking.trim()} (${commitLink(input.repo, commit.sha)})`,
         );
       }
       continue;
     }
     const type = match[1]!;
+    const scope = match[2];
     const bang = match[3];
     const summary = match[4]!;
     const isBreaking = Boolean(bang || bodyBreaking);
     if (!isBreaking && type === "chore" && summary.startsWith("bump ")) continue;
+
     const note =
       bodyBreaking && bodyBreaking.trim() !== summary.trim()
         ? ` — ${bodyBreaking.trim()}`
         : "";
-    const line = `- ${summary.trim()}${note} (\`${commit.sha.slice(0, 7)}\`)`;
-    if (isBreaking) breaking.push(line);
-    else if (type === "feat") features.push(line);
-    else if (type === "fix" || type === "perf") fixes.push(line);
-    else if (type === "refactor") other.push(line);
+    const breakingPrefix = isBreaking ? "**Breaking:** " : "";
+    const line = `- ${breakingPrefix}${capitalizeSummary(summary)}${note} (${commitLink(input.repo, commit.sha)})`;
+    const category = classifyCommit(type, scope, isBreaking);
+    if (category) {
+      if (isBreaking && category === "Changed") breakingItems.push(line);
+      else buckets.get(category)!.push(line);
+    } else if (type === "refactor") {
+      refactorFallback.push(line);
+    }
+  }
+  if (breakingItems.length) {
+    buckets.set("Changed", [...breakingItems, ...buckets.get("Changed")!]);
+  }
+  const hasPrimary = categoryOrder.some((c) => buckets.get(c)!.length > 0);
+  if (!hasPrimary && refactorFallback.length) {
+    buckets.set("Changed", refactorFallback);
   }
 
-  const sections: string[] = [];
-  if (breaking.length) {
-    sections.push(`### Breaking Changes\n\n${breaking.join("\n")}`);
-  }
-  if (features.length) {
-    sections.push(`### Features\n\n${features.join("\n")}`);
-  }
-  if (fixes.length) {
-    sections.push(`### Fixes\n\n${fixes.join("\n")}`);
-  }
-  if (!breaking.length && !features.length && !fixes.length && other.length) {
-    sections.push(`### Changes\n\n${other.join("\n")}`);
+  const versionLabel = input.previousTag
+    ? `[${input.version}](https://github.com/${input.repo}/compare/${input.previousTag}...${input.tag})`
+    : `[${input.version}](https://github.com/${input.repo}/releases/tag/${input.tag})`;
+  const dateSuffix = input.date ? ` - ${input.date}` : "";
+
+  const sections: string[] = [`## ${versionLabel}${dateSuffix}`];
+  for (const category of categoryOrder) {
+    const lines = buckets.get(category)!;
+    if (lines.length) {
+      sections.push(`### ${category}\n\n${lines.join("\n")}`);
+    }
   }
   sections.push(
     [
@@ -145,14 +214,9 @@ export function formatToolingReleaseNotes(input: {
       "",
       `- npm: \`${input.packageName}@${input.version}\``,
       `- Directory: \`${input.packageDir}\``,
-      `- Source: https://github.com/${input.repo}/commit/${input.sha}`,
+      `- Commit: ${commitLink(input.repo, input.sha)}`,
     ].join("\n"),
   );
-  if (input.previousTag) {
-    sections.push(
-      `**Full Changelog**: https://github.com/${input.repo}/compare/${input.previousTag}...${input.tag}`,
-    );
-  }
   return `${sections.join("\n\n")}\n`;
 }
 
@@ -240,6 +304,10 @@ async function finalize(packageDir: string, expectedSha: string) {
     return;
   }
 
+  const commitDate = (
+    await tryRun(["git", "show", "-s", "--format=%cs", headSha])
+  )?.trim();
+
   const rawTags = await run(["git", "tag", "-l", `${shortName}-v*`]);
   const tagList = rawTags ? rawTags.split("\n").map((s) => s.trim()) : [];
   let previousTag = selectPreviousPackageTag(shortName, pkg.version, tagList);
@@ -267,6 +335,7 @@ async function finalize(packageDir: string, expectedSha: string) {
     version: pkg.version,
     tag,
     sha: headSha,
+    date: commitDate || null,
     previousTag,
     commits,
   });
