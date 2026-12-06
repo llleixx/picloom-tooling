@@ -1,6 +1,6 @@
 {
   "name": "@picloom/theme-tools",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "type": "module",
   "license": "MIT",
   "description": "Zero-boilerplate local preview, validation and ZIP packaging for Picloom themes",

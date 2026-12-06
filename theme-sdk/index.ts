@@ -282,6 +282,7 @@ export interface ThemeContext<
     setPreferences(format: string, auto: boolean): void;
   };
   login(username: string, password: string): Promise<void>;
+  logout(): Promise<void>;
 }
 
 export interface ThemeModule<

@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { createPreview } from "../tools/theme-tools/src/context";
 
-test("theme preview resolves literal package paths with the host's path rules", () => {
+test("theme preview resolves literal package paths with the host's path rules", async () => {
   const globals = {
     location: { pathname: "/", origin: "http://localhost:5173" },
     document: { documentElement: { lang: "", classList: { toggle() {} } } },
@@ -34,6 +34,15 @@ test("theme preview resolves literal package paths with the host's path rules", 
     preview.ctx.setLocale("zh-CN");
     expect(preview.ctx.getSnapshot().locale).toBe("zh-CN");
     expect(preview.ctx.t("package.name")).toBe("Example");
+    preview.setUser(true);
+    preview.ctx.organization.select({ tagIds: ["t1"], collectionIds: ["c1"] });
+    expect(preview.ctx.getSnapshot().user).toEqual({ name: "Preview user" });
+    await preview.ctx.logout();
+    expect(preview.ctx.getSnapshot().user).toBeNull();
+    expect(preview.ctx.getSnapshot().organization).toEqual({
+      tagIds: [],
+      collectionIds: [],
+    });
     for (const path of ["assets/100%.png", "assets/%23.png", "assets/登录.css"]) {
       const url = new URL(preview.ctx.asset(path));
       expect(url.origin).toBe(globals.location.origin);

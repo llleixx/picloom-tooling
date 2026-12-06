@@ -21,7 +21,7 @@
 ```sh
 bun create @picloom/plugin@0.2.1 ./my-plugin
 # 可选：--kind path|storage|upload|access|post-save
-bun create @picloom/theme@0.2.0 ./my-theme
+bun create @picloom/theme@0.2.1 ./my-theme
 ```
 
 `@picloom/plugin` 默认生成日期路径插件，也可通过 `--kind` 选择 `path`、`storage`、`upload`、`access` 或 `post-save`。进入生成目录运行 `bun install`，再分别执行 `bun run typecheck` 和 `bun run build`；主题还可运行 `bun run dev` 和 `bun run preview`。

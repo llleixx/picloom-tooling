@@ -402,6 +402,18 @@ export function createPreview(
       }
       emit();
     },
+    async logout() {
+      if (state.login.busy || !state.user) return;
+      state.login.busy = true;
+      state.login.error = "";
+      emit();
+      await new Promise<void>((resolve) => setTimeout(resolve, 100));
+      if (!alive) return;
+      state.login.busy = false;
+      state.user = null;
+      state.organization = { tagIds: [], collectionIds: [] };
+      emit();
+    },
   };
 
   appearance();
