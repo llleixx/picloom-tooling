@@ -212,11 +212,16 @@ export function formatToolingReleaseNotes(input: {
     [
       "### Package",
       "",
-      `- npm: \`${input.packageName}@${input.version}\``,
+      `- npm: [\`${input.packageName}@${input.version}\`](https://www.npmjs.com/package/${input.packageName}/v/${encodeURIComponent(input.version)})`,
       `- Directory: \`${input.packageDir}\``,
       `- Commit: ${commitLink(input.repo, input.sha)}`,
     ].join("\n"),
   );
+  if (input.previousTag) {
+    sections.push(
+      `**Full Changelog**: https://github.com/${input.repo}/compare/${input.previousTag}...${input.tag}`,
+    );
+  }
   return `${sections.join("\n\n")}\n`;
 }
 

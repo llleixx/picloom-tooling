@@ -57,7 +57,12 @@ describe("tooling package release helpers", () => {
     expect(notes).toContain(
       "### Fixed\n\n- Guard stream cancellation ([2222222](https://github.com/llleixx/picloom-tooling/commit/2222222222222222))",
     );
-    expect(notes).toContain("- npm: `@picloom/plugin-sdk@0.4.0`");
+    expect(notes).toContain(
+      "- npm: [`@picloom/plugin-sdk@0.4.0`](https://www.npmjs.com/package/@picloom/plugin-sdk/v/0.4.0)",
+    );
+    expect(notes).toContain(
+      "**Full Changelog**: https://github.com/llleixx/picloom-tooling/compare/plugin-sdk-v0.3.1...plugin-sdk-v0.4.0",
+    );
     expect(notes).toContain(
       "- Commit: [abcdef1](https://github.com/llleixx/picloom-tooling/commit/abcdef1234567890abcdef1234567890abcdef12)",
     );
