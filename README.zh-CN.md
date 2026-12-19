@@ -32,7 +32,7 @@ bun create @picloom/theme@0.2.1 ./my-theme
 
 ## 开发
 
-使用 Linux 中的 Bun 1.4.5+：
+使用 Linux 中的 Bun 1.5.0+：
 
 ```sh
 bun install --frozen-lockfile

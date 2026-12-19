@@ -27,7 +27,7 @@
     "access": "public"
   },
   "devDependencies": {
-    "@types/bun": "1.4.5",
+    "@types/bun": "1.5.0",
     "ajv": "8.20.0",
     "ajv-formats": "3.0.1",
     "typescript": "6.0.3"

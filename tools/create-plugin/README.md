@@ -1,6 +1,6 @@
 # @picloom/create-plugin
 
-Scaffold a standalone Picloom plugin project with Bun 1.4.5+.
+Scaffold a standalone Picloom plugin project with Bun 1.5.0+.
 
 ```sh
 bun create @picloom/plugin@0.2.1 ./my-plugin
@@ -19,7 +19,7 @@ Generates a UTC date-path plugin (`--kind path`) by default. Pass `--kind` to sc
 
 ## 中文
 
-使用 Bun 1.4.5+ 创建独立的 Picloom 插件工程。默认生成按 UTC 日期命名的路径插件（`--kind path`），也可通过 `--kind` 指定模板类型：`path`（路径）、`storage`（存储）、`upload`（上传处理链）、`access`（访问处理链）或 `post-save`（保存后处理链）。
+使用 Bun 1.5.0+ 创建独立的 Picloom 插件工程。默认生成按 UTC 日期命名的路径插件（`--kind path`），也可通过 `--kind` 指定模板类型：`path`（路径）、`storage`（存储）、`upload`（上传处理链）、`access`（访问处理链）或 `post-save`（保存后处理链）。
 
 目标目录必须不存在，父目录必须存在。进入生成目录后依次执行 `bun install`、`bun run typecheck`、`bun run check` 和 `bun run build`（类型检查与构建分别执行）；文件说明与安装方式见生成项目内的 README。
 

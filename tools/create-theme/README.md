@@ -1,6 +1,6 @@
 # @picloom/create-theme
 
-Create a standalone Picloom Vue 3 theme with Bun 1.4.5+.
+Create a standalone Picloom Vue 3 theme with Bun 1.5.0+.
 
 ```sh
 bun create @picloom/theme@0.2.1 ./my-theme
@@ -19,7 +19,7 @@ The target directory must not exist and its parent must exist. `bun run dev` and
 
 ## 中文
 
-使用 Bun 1.4.5+ 创建独立的 Picloom Vue 3 主题工程。目标目录必须不存在，父目录必须存在。
+使用 Bun 1.5.0+ 创建独立的 Picloom Vue 3 主题工程。目标目录必须不存在，父目录必须存在。
 
 进入生成目录后运行 `bun install`，可通过 `bun run dev` 启动模拟预览，并分别运行 `bun run typecheck`、`bun run check`、`bun run build` 与 `bun run preview`。项目文件与安装步骤见生成目录中的 README。
 

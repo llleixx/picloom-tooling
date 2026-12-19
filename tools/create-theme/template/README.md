@@ -1,6 +1,6 @@
 # My Picloom theme
 
-A Vue 3 theme for Picloom home and login pages. Requires Bun 1.4.5+.
+A Vue 3 theme for Picloom home and login pages. Requires Bun 1.5.0+.
 
 ## Develop
 
@@ -33,7 +33,7 @@ Upload `dist/<theme-id>-<version>.zip` as Owner on Picloom's **Themes** page, co
 
 ## 中文
 
-面向 Picloom 首页与登录页的 Vue 3 主题项目，需要 Bun 1.4.5+。
+面向 Picloom 首页与登录页的 Vue 3 主题项目，需要 Bun 1.5.0+。
 
 ### 开发
 

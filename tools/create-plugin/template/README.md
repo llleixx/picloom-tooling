@@ -1,6 +1,6 @@
 # My Picloom plugin
 
-A Picloom plugin project for Bun 1.4.5+.
+A Picloom plugin project for Bun 1.5.0+.
 
 ## Develop
 
@@ -23,7 +23,7 @@ Upload `dist/<plugin-id>-<version>.zip` as Owner on Picloom's **Plugins** page. 
 
 ## 中文
 
-面向 Bun 1.4.5+ 的 Picloom 插件项目。
+面向 Bun 1.5.0+ 的 Picloom 插件项目。
 
 ### 开发
 

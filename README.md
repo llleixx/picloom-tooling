@@ -32,7 +32,7 @@ In `src/index.ts`, set the display name in `messages[defaultLocale]["package.nam
 
 ## Develop
 
-Use Linux Bun 1.4.5+. From this repository:
+Use Linux Bun 1.5.0+. From this repository:
 
 ```sh
 bun install --frozen-lockfile
