@@ -106,8 +106,10 @@ export async function preview(args = process.argv.slice(2)) {
 
   const plugin: Plugin = {
     name: "picloom-preview",
-    configResolved(config) {
+    async configResolved(config) {
       aliases = config.resolve.alias;
+      // Create the config before Vite starts watching the project.
+      await ensureDevConfig(await loadManifest());
     },
     resolveId(id) {
       if (id === virtual) return resolved;
@@ -189,8 +191,6 @@ export async function preview(args = process.argv.slice(2)) {
       watch: { usePolling: true, interval: 150 },
     },
   }));
-  const initialManifest = await loadManifest();
-  await ensureDevConfig(initialManifest);
 
   await server.listen();
   console.log(
