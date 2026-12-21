@@ -1,7 +1,7 @@
 # @picloom/theme-sdk
 
 TypeScript contracts and browser helpers for trusted Picloom home and login themes.
-Create a project with `bun create @picloom/theme@0.2.2 ./my-theme`, or install with `bun add --dev @picloom/theme-sdk@0.3.1`.
+Create a project with `bun create @picloom/theme@0.2.3 ./my-theme`, or install with `bun add --dev @picloom/theme-sdk@0.3.1`.
 
 ```ts
 import { defineTheme } from "@picloom/theme-sdk";
@@ -49,7 +49,7 @@ Bundle your own framework and dispose listeners and framework instances when unm
 
 ## 中文
 
-Picloom 首页与登录页主题的 TypeScript 协议和浏览器端辅助库。可使用 `bun create @picloom/theme@0.2.2 ./my-theme` 创建独立工程，或通过 `bun add --dev @picloom/theme-sdk@0.3.1` 安装。
+Picloom 首页与登录页主题的 TypeScript 协议和浏览器端辅助库。可使用 `bun create @picloom/theme@0.2.3 ./my-theme` 创建独立工程，或通过 `bun add --dev @picloom/theme-sdk@0.3.1` 安装。
 
 - `@picloom/theme-sdk`：提供单点声明 `defineTheme` 与浏览器端主题运行协议。
 - `@picloom/theme-sdk/vue`：面向 Vue 3 提供 `useTheme(context)`，返回 `{ ctx, config, state, t, localized, formatLink }`，自动同步响应式快照、当前语言和复制格式，并在组件卸载时清理订阅。

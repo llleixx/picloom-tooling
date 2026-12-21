@@ -55,14 +55,14 @@
     },
     "tools/create-plugin": {
       "name": "@picloom/create-plugin",
-      "version": "0.2.2",
+      "version": "0.2.3",
       "bin": {
         "create-plugin": "./index.js",
       },
     },
     "tools/create-theme": {
       "name": "@picloom/create-theme",
-      "version": "0.2.2",
+      "version": "0.2.3",
       "bin": {
         "create-theme": "./index.js",
       },
