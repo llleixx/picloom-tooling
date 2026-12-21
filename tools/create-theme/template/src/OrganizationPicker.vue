@@ -7,7 +7,10 @@ import type {
   OrganizationKind,
 } from "@picloom/theme-sdk";
 import { useTheme } from "@picloom/theme-sdk/vue";
-const props = defineProps<{ context: ThemeContextOf<typeof theme>; kind: OrganizationKind }>();
+const props = defineProps<{
+  context: ThemeContextOf<typeof theme>;
+  kind: OrganizationKind;
+}>();
 const ctx = props.context;
 const { state: snapshot, t } = useTheme(ctx);
 const search = ref(""),
@@ -78,9 +81,7 @@ async function create() {
   <fieldset class="organization-picker" :disabled="busy">
     <legend>
       {{
-        t(
-          kind === "tags" ? "organization.tags" : "organization.collections",
-        )
+        t(kind === "tags" ? "organization.tags" : "organization.collections")
       }}
     </legend>
     <div class="organization-chips">
@@ -98,9 +99,7 @@ async function create() {
         v-model="search"
         :placeholder="t('organization.search')"
         :aria-label="
-          t(
-            kind === 'tags' ? 'organization.tags' : 'organization.collections',
-          )
+          t(kind === 'tags' ? 'organization.tags' : 'organization.collections')
         "
         @keydown.enter.prevent="create"
       /><button

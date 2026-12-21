@@ -14,10 +14,9 @@ export interface UseThemeResult<
 }
 
 /** Reactive Vue composable binding ThemeContext lifecycle, locale and link formatting. */
-export function useTheme<
-  TConfig = Config,
-  TKey extends string = string,
->(ctx: ThemeContext<TConfig, TKey>): UseThemeResult<TConfig, TKey> {
+export function useTheme<TConfig = Config, TKey extends string = string>(
+  ctx: ThemeContext<TConfig, TKey>,
+): UseThemeResult<TConfig, TKey> {
   const state = shallowRef<Snapshot>(ctx.getSnapshot());
   const stop = ctx.subscribe((snapshot) => {
     state.value = snapshot;

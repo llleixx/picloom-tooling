@@ -121,7 +121,8 @@ test("package descriptions resolve per locale and stay empty when absent", () =>
 
 test("packaged validation errors are instances of the public DeclarationError", async () => {
   const { DeclarationError } = await import("../package-rules/dist/index.js");
-  const { validatePluginManifest } = await import("../package-rules/dist/validate.js");
+  const { validatePluginManifest } =
+    await import("../package-rules/dist/validate.js");
   expect(() => validatePluginManifest({})).toThrow(DeclarationError);
   expect(new Error() instanceof DeclarationError).toBe(false);
 });
@@ -157,12 +158,12 @@ test("package messages, localized values and identity/asset rules behave consist
     },
   };
   expect(messageText(catalog, "zh-CN", "title")).toBe("画廊");
-  expect(
-    formatMessage(catalog, "zh-CN", "err", { min: 10 }),
-  ).toBe("最小值为 10");
-  expect(
-    resolveLocalizedValue({ "zh-CN": "你好" }, "en-US", ["en-US"]),
-  ).toBe("你好");
+  expect(formatMessage(catalog, "zh-CN", "err", { min: 10 })).toBe(
+    "最小值为 10",
+  );
+  expect(resolveLocalizedValue({ "zh-CN": "你好" }, "en-US", ["en-US"])).toBe(
+    "你好",
+  );
   expect(resolveLocalizedValue({ "zh-CN": "" }, "en-US", ["en-US"])).toBe("");
   expect(assetPath("../outside.png")).toBe(false);
   expect(assetPath("assets/photo.png")).toBe(true);
@@ -201,7 +202,12 @@ test("single-pass theme x-localized validation and plugin manifest validation", 
     version: "1.0.0",
     apiVersion: 1,
     defaultLocale: "en-US",
-    messages: { "en-US": { "package.name": "Theme", "package.description": "Clean theme" } },
+    messages: {
+      "en-US": {
+        "package.name": "Theme",
+        "package.description": "Clean theme",
+      },
+    },
     pages: { home: { entry: "entry.js" } },
     configSchema: {
       type: "object",
@@ -218,7 +224,8 @@ test("single-pass theme x-localized validation and plugin manifest validation", 
     },
   });
   expect(
-    validateThemeConfig(theme.configSchema, { heading: { "zh-CN": "你好" } }).ok,
+    validateThemeConfig(theme.configSchema, { heading: { "zh-CN": "你好" } })
+      .ok,
   ).toBe(true);
   const failed = validateThemeConfig(theme.configSchema, {
     heading: { "zh-CN": "a" },
@@ -228,9 +235,11 @@ test("single-pass theme x-localized validation and plugin manifest validation", 
     expect(failed.errors[0]?.path).toBe("/config/heading/zh-CN");
   }
 
-  expect(validateThemeConfig(theme.configSchema, {
-    heading: { "en-US": "Hello", "zh-CN": "reserved" },
-  }).ok).toBe(false);
+  expect(
+    validateThemeConfig(theme.configSchema, {
+      heading: { "en-US": "Hello", "zh-CN": "reserved" },
+    }).ok,
+  ).toBe(false);
 
   expect(() =>
     validatePluginManifest({
@@ -254,11 +263,24 @@ test("single-pass theme x-localized validation and plugin manifest validation", 
 
 test("processor manifests derive supported stages and require a schema version for each stage", () => {
   const manifest = {
-    id: "example.processor", version: "1.0.0", apiVersion: 1, kind: "processor",
-    entry: "index.js", defaultLocale: "en-US", messages: { "en-US": { "package.name": "Processor" } },
-    stages: { upload: { configSchemaVersion: 1, configSchema: { type: "object" } } },
+    id: "example.processor",
+    version: "1.0.0",
+    apiVersion: 1,
+    kind: "processor",
+    entry: "index.js",
+    defaultLocale: "en-US",
+    messages: { "en-US": { "package.name": "Processor" } },
+    stages: {
+      upload: { configSchemaVersion: 1, configSchema: { type: "object" } },
+    },
   };
-  expect(validatePluginManifest(manifest)).not.toHaveProperty("supportedStages");
-  expect(() => validatePluginManifest({ ...manifest, supportedStages: ["upload"] })).toThrow("supportedStages");
-  expect(() => validatePluginManifest({ ...manifest, stages: { upload: {} } })).toThrow("configSchemaVersion");
+  expect(validatePluginManifest(manifest)).not.toHaveProperty(
+    "supportedStages",
+  );
+  expect(() =>
+    validatePluginManifest({ ...manifest, supportedStages: ["upload"] }),
+  ).toThrow("supportedStages");
+  expect(() =>
+    validatePluginManifest({ ...manifest, stages: { upload: {} } }),
+  ).toThrow("configSchemaVersion");
 });

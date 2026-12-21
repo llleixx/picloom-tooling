@@ -1,13 +1,7 @@
 import type { Config, FieldHint, Json } from "./config";
 
 export type SchemaType =
-  | "object"
-  | "array"
-  | "string"
-  | "number"
-  | "integer"
-  | "boolean"
-  | "null";
+  "object" | "array" | "string" | "number" | "integer" | "boolean" | "null";
 
 export type SchemaFormat =
   | "date"
@@ -65,17 +59,16 @@ export interface SchemaConstraint
   "x-localized"?: never;
 }
 
-export interface FieldSchema<MKey extends string = string>
-  extends Omit<
-    SchemaConstraint,
-    | "type"
-    | "properties"
-    | "items"
-    | "default"
-    | "x-ui"
-    | "x-sensitive"
-    | "x-immutable"
-  > {
+export interface FieldSchema<MKey extends string = string> extends Omit<
+  SchemaConstraint,
+  | "type"
+  | "properties"
+  | "items"
+  | "default"
+  | "x-ui"
+  | "x-sensitive"
+  | "x-immutable"
+> {
   type: SchemaType;
   properties?: Record<string, FieldSchema<MKey>>;
   items?: FieldSchema<MKey>;
@@ -85,8 +78,9 @@ export interface FieldSchema<MKey extends string = string>
   "x-immutable"?: boolean;
 }
 
-export interface ConfigSchema<MKey extends string = string>
-  extends FieldSchema<MKey> {
+export interface ConfigSchema<
+  MKey extends string = string,
+> extends FieldSchema<MKey> {
   type: "object";
   "x-sensitive"?: false;
 }
@@ -107,8 +101,10 @@ export interface ParameterConstraint
   "x-localized"?: never;
 }
 
-export interface ParameterSchema<MKey extends string = string>
-  extends Omit<ParameterConstraint, "type" | "default" | "x-ui"> {
+export interface ParameterSchema<MKey extends string = string> extends Omit<
+  ParameterConstraint,
+  "type" | "default" | "x-ui"
+> {
   type: ParameterType;
   default?: ParameterValue;
   "x-ui"?: FieldHint<MKey>;
@@ -149,8 +145,13 @@ type RequiredKeys<S> = S extends { readonly required: readonly (infer K)[] }
 type RequiredSecretKeys<N, P> = {
   [K in keyof P & RequiredKeys<N>]: IsPureSensitive<P[K]> extends true
     ? K
-    : P[K] extends { readonly type: "object"; readonly properties: infer Children }
-      ? RequiredSecretKeys<P[K], Children> extends never ? never : K
+    : P[K] extends {
+          readonly type: "object";
+          readonly properties: infer Children;
+        }
+      ? RequiredSecretKeys<P[K], Children> extends never
+        ? never
+        : K
       : never;
 }[keyof P & RequiredKeys<N>];
 
@@ -178,13 +179,13 @@ type InferFullNode<N> = N extends {
       ? Readonly<Config>
       : Simplify<
           {
-            readonly [K in keyof P as K extends RequiredKeys<N>
-              ? K
-              : never]: InferFullNode<P[K]>;
+            readonly [
+              K in keyof P as K extends RequiredKeys<N> ? K : never
+            ]: InferFullNode<P[K]>;
           } & {
-            readonly [K in keyof P as K extends RequiredKeys<N>
-              ? never
-              : K]?: InferFullNode<P[K]>;
+            readonly [
+              K in keyof P as K extends RequiredKeys<N> ? never : K
+            ]?: InferFullNode<P[K]>;
           }
         >
     : N extends { readonly type: "object" }
@@ -201,17 +202,21 @@ type InferPublicNode<N> = N extends {
       ? Readonly<Config>
       : Simplify<
           {
-            readonly [K in keyof P as IsPureSensitive<P[K]> extends true
-              ? never
-              : K extends RequiredKeys<N>
-                ? K
-                : never]: InferPublicNode<P[K]>;
-          } & {
-            readonly [K in keyof P as IsPureSensitive<P[K]> extends true
-              ? never
-              : K extends RequiredKeys<N>
+            readonly [
+              K in keyof P as IsPureSensitive<P[K]> extends true
                 ? never
-                : K]?: InferPublicNode<P[K]>;
+                : K extends RequiredKeys<N>
+                  ? K
+                  : never
+            ]: InferPublicNode<P[K]>;
+          } & {
+            readonly [
+              K in keyof P as IsPureSensitive<P[K]> extends true
+                ? never
+                : K extends RequiredKeys<N>
+                  ? never
+                  : K
+            ]?: InferPublicNode<P[K]>;
           }
         >
     : N extends { readonly type: "object" }
@@ -231,11 +236,13 @@ type InferSecretNode<N> = N extends { readonly "x-sensitive": true }
             {
               readonly [K in RequiredSecretKeys<N, P>]: InferSecretNode<P[K]>;
             } & {
-              readonly [K in keyof P as HasSensitive<P[K]> extends true
-                ? K extends RequiredSecretKeys<N, P>
-                  ? never
-                  : K
-                : never]?: InferSecretNode<P[K]>;
+              readonly [
+                K in keyof P as HasSensitive<P[K]> extends true
+                  ? K extends RequiredSecretKeys<N, P>
+                    ? never
+                    : K
+                  : never
+              ]?: InferSecretNode<P[K]>;
             }
           >
       : never;
@@ -266,6 +273,7 @@ export type InferParams<P> = [P] extends [undefined]
       ? string extends keyof Props
         ? Readonly<Record<string, ParameterValue>>
         : Simplify<{
-            readonly [K in keyof Props]?: InferScalar<Props[K]> & ParameterValue;
+            readonly [K in keyof Props]?: InferScalar<Props[K]> &
+              ParameterValue;
           }>
       : Readonly<Record<string, never>>;

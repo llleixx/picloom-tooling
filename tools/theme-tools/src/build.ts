@@ -45,9 +45,13 @@ async function scanFiles(root: string): Promise<string[]> {
   return result;
 }
 
-async function compileEntryAndExtractManifest(output: string): Promise<ThemeManifest> {
+async function compileEntryAndExtractManifest(
+  output: string,
+): Promise<ThemeManifest> {
   if (!(await Bun.file("src/index.ts").exists())) {
-    throw Error("Expected theme entry at src/index.ts exporting defineTheme({ ... })");
+    throw Error(
+      "Expected theme entry at src/index.ts exporting defineTheme({ ... })",
+    );
   }
   await build(await defaultViteBuildConfig(output));
 
@@ -78,7 +82,9 @@ async function compileEntryAndExtractManifest(output: string): Promise<ThemeMani
   }
 
   const manifest = validateThemeManifest(rawManifest);
-  if (Object.values(manifest.pages).some((page) => page?.entry !== "entry.js")) {
+  if (
+    Object.values(manifest.pages).some((page) => page?.entry !== "entry.js")
+  ) {
     throw Error(
       "Theme tools build src/index.ts to entry.js for declared pages",
     );
@@ -109,7 +115,8 @@ async function compileEntryAndExtractManifest(output: string): Promise<ThemeMani
       page ? [page.entry, ...(page.styles ?? [])] : [],
     ),
   ]) {
-    if (!(await Bun.file(resolve(output, name)).exists())) throw Error(`Missing theme resource: ${name}`);
+    if (!(await Bun.file(resolve(output, name)).exists()))
+      throw Error(`Missing theme resource: ${name}`);
   }
 
   return manifest;

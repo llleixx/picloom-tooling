@@ -1,11 +1,6 @@
 /** Browser-only public contract and helpers for Picloom themes. */
 export type Json =
-  | null
-  | boolean
-  | number
-  | string
-  | Json[]
-  | { [key: string]: Json };
+  null | boolean | number | string | Json[] | { [key: string]: Json };
 
 export type Config = Record<string, Json>;
 export type Page = "home" | "login";
@@ -39,13 +34,7 @@ export interface FieldHint<MKey extends string = string> {
 export interface Field<MKey extends string = string> {
   $schema?: string;
   type:
-    | "object"
-    | "array"
-    | "string"
-    | "number"
-    | "integer"
-    | "boolean"
-    | "null";
+    "object" | "array" | "string" | "number" | "integer" | "boolean" | "null";
   properties?: Record<string, Field<MKey>>;
   items?: Field<MKey>;
   required?: readonly string[];
@@ -125,13 +114,13 @@ type InferThemeNode<N> = N extends {
       ? Readonly<Config>
       : Simplify<
           {
-            readonly [K in keyof P as K extends RequiredKeys<N>
-              ? K
-              : never]: InferThemeNode<P[K]>;
+            readonly [
+              K in keyof P as K extends RequiredKeys<N> ? K : never
+            ]: InferThemeNode<P[K]>;
           } & {
-            readonly [K in keyof P as K extends RequiredKeys<N>
-              ? never
-              : K]?: InferThemeNode<P[K]>;
+            readonly [
+              K in keyof P as K extends RequiredKeys<N> ? never : K
+            ]?: InferThemeNode<P[K]>;
           }
         >
     : N extends { readonly type: "object" }
@@ -189,12 +178,7 @@ export interface Upload {
   profileName: string;
   sourceUrl?: string;
   status:
-    | "queued"
-    | "uploading"
-    | "processing"
-    | "success"
-    | "failed"
-    | "cancelled";
+    "queued" | "uploading" | "processing" | "success" | "failed" | "cancelled";
   progress: number;
   resumable?: boolean;
   error?: string;
@@ -244,10 +228,7 @@ export interface Snapshot {
   notice: string;
 }
 
-export interface ThemeContext<
-  TConfig = Config,
-  TKey extends string = string,
-> {
+export interface ThemeContext<TConfig = Config, TKey extends string = string> {
   apiVersion: 1;
   config: TConfig;
   getSnapshot(): Snapshot;
@@ -285,10 +266,7 @@ export interface ThemeContext<
   logout(): Promise<void>;
 }
 
-export interface ThemeModule<
-  TConfig = Config,
-  TKey extends string = string,
-> {
+export interface ThemeModule<TConfig = Config, TKey extends string = string> {
   mount(
     container: HTMLElement,
     context: ThemeContext<TConfig, TKey>,
@@ -313,7 +291,8 @@ type MessageKeyOf<
 export function defineTheme<
   const M extends Record<string, Record<string, string>>,
   const DL extends keyof M & string,
-  const S extends ThemeConfigSchema<MessageKeyOf<M, DL>> | undefined = undefined,
+  const S extends ThemeConfigSchema<MessageKeyOf<M, DL>> | undefined =
+    undefined,
 >(spec: {
   id: string;
   version: string;
@@ -322,8 +301,7 @@ export function defineTheme<
   defaultLocale: DL;
   messages: M & Record<NoInfer<DL>, { "package.name": string }>;
   pages?:
-    | readonly Page[]
-    | Partial<Record<Page, { styles?: readonly string[] }>>;
+    readonly Page[] | Partial<Record<Page, { styles?: readonly string[] }>>;
   styles?: readonly string[];
   preview?: string;
   configSchema?: S;
@@ -400,7 +378,8 @@ export function extractClipboardUploads(
 
 /** Format a byte count into a compact human-readable label (B, KB, MB, GB). */
 export function formatBytes(bytes: number): string {
-  if (!Number.isFinite(bytes) || bytes < 1024) return `${Math.max(0, Math.round(bytes || 0))} B`;
+  if (!Number.isFinite(bytes) || bytes < 1024)
+    return `${Math.max(0, Math.round(bytes || 0))} B`;
   const units = ["KB", "MB", "GB", "TB"];
   let value = bytes / 1024;
   let index = 0;

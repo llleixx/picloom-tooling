@@ -35,7 +35,10 @@ function canonicalTag(locale: string): string | null {
   }
 }
 
-function localeCandidates(locale: string, fallbacks: readonly string[]): string[] {
+function localeCandidates(
+  locale: string,
+  fallbacks: readonly string[],
+): string[] {
   const candidates: string[] = [];
   for (const item of [locale, ...fallbacks]) {
     const tag = canonicalTag(item);
@@ -123,11 +126,15 @@ export function fieldText(
   enumLabels?: string[];
 } {
   return {
-    label: hints.labelKey ? messageText(resource, locale, hints.labelKey) : undefined,
+    label: hints.labelKey
+      ? messageText(resource, locale, hints.labelKey)
+      : undefined,
     description: hints.descriptionKey
       ? messageText(resource, locale, hints.descriptionKey)
       : undefined,
-    enumLabels: hints.enumKeys?.map((key) => messageText(resource, locale, key)),
+    enumLabels: hints.enumKeys?.map((key) =>
+      messageText(resource, locale, key),
+    ),
   };
 }
 
@@ -161,7 +168,8 @@ export function assertMessageCatalog(resource: MessageCatalog): void {
   const defaults = resource.messages[resource.defaultLocale];
   assertPlainObject(defaults);
   for (const [locale, dictionary] of Object.entries(resource.messages)) {
-    if (!isCanonicalLocale(locale)) throw new Error(`Invalid locale: ${locale}`);
+    if (!isCanonicalLocale(locale))
+      throw new Error(`Invalid locale: ${locale}`);
     assertPlainObject(dictionary);
     for (const [key, value] of Object.entries(dictionary)) {
       if (!key.trim() || typeof value !== "string" || !value.trim())
@@ -183,15 +191,14 @@ export function assertMessageKey(
     throw new Error(`Unknown message key: ${key}`);
 }
 
-export function assertFieldHints(
-  resource: MessageCatalog,
-  node: Schema,
-): void {
+export function assertFieldHints(resource: MessageCatalog, node: Schema): void {
   if (
     "title" in (node as Record<string, unknown>) ||
     "description" in (node as Record<string, unknown>)
   )
-    throw new Error("Use x-ui message keys instead of inline title or description");
+    throw new Error(
+      "Use x-ui message keys instead of inline title or description",
+    );
   if (!("x-ui" in node) || node["x-ui"] === undefined) return;
   const ui = node["x-ui"] as Record<string, unknown>;
   assertPlainObject(ui);
@@ -250,7 +257,9 @@ export function assertFieldHints(
   }
 }
 
-export function assertPackageLocalization(resource: Record<string, unknown>): void {
+export function assertPackageLocalization(
+  resource: Record<string, unknown>,
+): void {
   for (const key of ["nameKey", "descriptionKey"])
     if (Object.hasOwn(resource, key))
       throw new DeclarationError(`/${key}: Unknown manifest field`);

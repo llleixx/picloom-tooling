@@ -84,9 +84,7 @@ async function login() {
           @change="
             ctx.setMode(
               ($event.target as HTMLSelectElement).value as
-                | 'light'
-                | 'dark'
-                | 'auto',
+                'light' | 'dark' | 'auto',
             )
           "
           class="native-select"
@@ -108,10 +106,7 @@ async function login() {
       v-if="s.page === 'home'"
       class="mx-auto max-w-3xl px-5 py-12 sm:py-20"
     >
-      <div
-        v-if="s.site.name || s.site.description"
-        class="mb-10 text-center"
-      >
+      <div v-if="s.site.name || s.site.description" class="mb-10 text-center">
         <h1
           v-if="s.site.name"
           class="text-3xl font-semibold tracking-tight sm:text-4xl"

@@ -28,7 +28,11 @@ test("theme preview resolves literal package paths with the host's path rules", 
       defaultLocale: "en-US",
       messages: { "en-US": { "package.name": "Example" } },
       pages: { home: { entry: "entry.js" } },
-      configSchema: { type: "object", properties: {}, additionalProperties: false },
+      configSchema: {
+        type: "object",
+        properties: {},
+        additionalProperties: false,
+      },
     };
     preview = createPreview(manifest, {}, () => {});
     preview.ctx.setLocale("zh-CN");
@@ -43,7 +47,11 @@ test("theme preview resolves literal package paths with the host's path rules", 
       tagIds: [],
       collectionIds: [],
     });
-    for (const path of ["assets/100%.png", "assets/%23.png", "assets/登录.css"]) {
+    for (const path of [
+      "assets/100%.png",
+      "assets/%23.png",
+      "assets/登录.css",
+    ]) {
       const url = new URL(preview.ctx.asset(path));
       expect(url.origin).toBe(globals.location.origin);
       expect(url.search).toBe("");

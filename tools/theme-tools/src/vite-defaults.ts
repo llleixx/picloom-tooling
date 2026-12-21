@@ -1,19 +1,28 @@
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { loadConfigFromFile, mergeConfig, type ConfigEnv, type InlineConfig, type PluginOption } from "vite";
+import {
+  loadConfigFromFile,
+  mergeConfig,
+  type ConfigEnv,
+  type InlineConfig,
+  type PluginOption,
+} from "vite";
 
 async function pluginNames(options: PluginOption[]): Promise<string[]> {
   const names: string[] = [];
   for (const option of options) {
     const plugin = await option;
-    if (Array.isArray(plugin)) names.push(...await pluginNames(plugin));
+    if (Array.isArray(plugin)) names.push(...(await pluginNames(plugin)));
     else if (plugin) names.push(plugin.name);
   }
   return names;
 }
 
-export async function themeViteConfig(command: ConfigEnv["command"], defaults: InlineConfig): Promise<InlineConfig> {
+export async function themeViteConfig(
+  command: ConfigEnv["command"],
+  defaults: InlineConfig,
+): Promise<InlineConfig> {
   const custom = await loadConfigFromFile({
     command,
     mode: command === "build" ? "production" : "development",
@@ -31,16 +40,24 @@ export async function themeViteConfig(command: ConfigEnv["command"], defaults: I
     );
     plugins.push((vueMod.default ?? vueMod)());
   }
-  if (deps["@tailwindcss/vite"] && !names.some((name) => name.startsWith("@tailwindcss/vite:"))) {
+  if (
+    deps["@tailwindcss/vite"] &&
+    !names.some((name) => name.startsWith("@tailwindcss/vite:"))
+  ) {
     const twMod = await import(
       pathToFileURL(req.resolve("@tailwindcss/vite")).href
     );
     plugins.push((twMod.default ?? twMod)());
   }
-  return mergeConfig({ ...defaults, configFile: false, plugins }, custom?.config ?? {});
+  return mergeConfig(
+    { ...defaults, configFile: false, plugins },
+    custom?.config ?? {},
+  );
 }
 
-export async function defaultViteBuildConfig(outDir: string): Promise<InlineConfig> {
+export async function defaultViteBuildConfig(
+  outDir: string,
+): Promise<InlineConfig> {
   const config = await themeViteConfig("build", {
     publicDir: false,
     define: {

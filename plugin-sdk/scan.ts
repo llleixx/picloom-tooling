@@ -12,11 +12,15 @@ export function encodeCursor(scope: string, state: unknown): string {
   const cursor = Buffer.from(JSON.stringify({ v: 1, scope, state })).toString(
     "base64url",
   );
-  if (cursor.length > MAX_CURSOR_LENGTH) throw new PluginError("INVALID_INPUT", "Scan cursor exceeds length limit");
+  if (cursor.length > MAX_CURSOR_LENGTH)
+    throw new PluginError("INVALID_INPUT", "Scan cursor exceeds length limit");
   return cursor;
 }
 
-export function decodeCursor<T>(cursor: string | undefined, scope: string): T | null {
+export function decodeCursor<T>(
+  cursor: string | undefined,
+  scope: string,
+): T | null {
   if (cursor === undefined) return null;
   if (!cursor || cursor.length > MAX_CURSOR_LENGTH)
     throw new PluginError("INVALID_INPUT", "Invalid scan cursor");

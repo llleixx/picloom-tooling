@@ -39,7 +39,10 @@ export interface FileInput {
   readonly metadata: Readonly<Metadata>;
   openRead(): Promise<ReadableStream<Uint8Array>>;
   /** Safely read the complete file into memory within `maxBytes` under the active AbortSignal. */
-  readBytes(options?: { maxBytes?: number; signal?: AbortSignal }): Promise<Uint8Array>;
+  readBytes(options?: {
+    maxBytes?: number;
+    signal?: AbortSignal;
+  }): Promise<Uint8Array>;
 }
 
 declare const outputToken: unique symbol;
@@ -127,7 +130,10 @@ export interface PostSaveContext extends PipelineContext {
 export interface UploadProcessInput<P = Readonly<Parameters>> {
   readonly params: P;
   readonly file: FileInput;
-  readonly limits: { readonly maxDimension: number; readonly maxPixels: number };
+  readonly limits: {
+    readonly maxDimension: number;
+    readonly maxPixels: number;
+  };
   readonly record: FileContext;
   writeOutput(
     source: ReadableStream<Uint8Array> | Uint8Array,
@@ -136,7 +142,10 @@ export interface UploadProcessInput<P = Readonly<Parameters>> {
 
 export interface AccessProcessorInput<P = Readonly<Parameters>> {
   readonly params: P;
-  readonly limits: { readonly maxDimension: number; readonly maxPixels: number };
+  readonly limits: {
+    readonly maxDimension: number;
+    readonly maxPixels: number;
+  };
   readonly metadata: Readonly<Metadata>;
   getFile(): Promise<FileInput>;
   writeOutput(
@@ -173,7 +182,10 @@ export interface PostSaveProcessInput {
   readonly previousResults: readonly Readonly<PostSaveStepResult>[];
   readonly url: string;
   readonly file: FileInput;
-  readonly limits: { readonly maxDimension: number; readonly maxPixels: number };
+  readonly limits: {
+    readonly maxDimension: number;
+    readonly maxPixels: number;
+  };
   writeOutput(
     source: ReadableStream<Uint8Array> | Uint8Array,
   ): Promise<OutputToken>;
@@ -292,7 +304,7 @@ export interface PackageResources {
 }
 
 export interface InstanceServices<TSecrets = Config> {
-  readonly images: { readonly sharp: typeof import("sharp")["default"] };
+  readonly images: { readonly sharp: (typeof import("sharp"))["default"] };
   readonly package: PackageResources;
   log(level: LogLevel, event: string, fields?: LogFields): void;
   readSecrets(): Promise<Readonly<TSecrets>>;
@@ -397,17 +409,24 @@ interface IdentityInput<
   messages: M & Record<NoInfer<DL>, { "package.name": string }>;
 }
 
-type DeclaredStages<K extends string, T extends Record<Stage, unknown>> =
-  string extends K ? Partial<T> : Pick<T, K & Stage>;
+type DeclaredStages<
+  K extends string,
+  T extends Record<Stage, unknown>,
+> = string extends K ? Partial<T> : Pick<T, K & Stage>;
 
 type StageKeys<K extends string> = {
   [P in K]: string extends P
     ? { configSchemaVersion: number; [field: string]: unknown }
-    : P extends Stage ? object : never;
+    : P extends Stage
+      ? object
+      : never;
 };
 
 type TypedModule<R extends Runtime, S> = StageModule<
-  R, InferFullConfig<S>, InferPublicConfig<S>, InferSecretConfig<S>
+  R,
+  InferFullConfig<S>,
+  InferPublicConfig<S>,
+  InferSecretConfig<S>
 >;
 
 interface DescriptorInput<
@@ -455,17 +474,28 @@ export function definePlugin<
         };
       }),
 ): K extends "path"
-  ? { readonly manifest: PluginManifest<"path">; readonly module: TypedModule<PathPlugin, S> }
+  ? {
+      readonly manifest: PluginManifest<"path">;
+      readonly module: TypedModule<PathPlugin, S>;
+    }
   : K extends "storage"
-    ? { readonly manifest: PluginManifest<"storage">; readonly module: TypedModule<StoragePlugin, S> }
+    ? {
+        readonly manifest: PluginManifest<"storage">;
+        readonly module: TypedModule<StoragePlugin, S>;
+      }
     : {
-        readonly manifest: Omit<PluginManifest<"processor">, "stages"> & { stages: DeclaredStages<SK, Record<Stage, StageManifest>> };
+        readonly manifest: Omit<PluginManifest<"processor">, "stages"> & {
+          stages: DeclaredStages<SK, Record<Stage, StageManifest>>;
+        };
         readonly module: {
-          stages: DeclaredStages<SK, {
-            upload: TypedModule<UploadPlugin<InferParams<PU>>, SU>;
-            access: TypedModule<AccessPlugin<InferParams<PA>>, SA>;
-            post_save: TypedModule<PostSavePlugin, SP>;
-          }>;
+          stages: DeclaredStages<
+            SK,
+            {
+              upload: TypedModule<UploadPlugin<InferParams<PU>>, SU>;
+              access: TypedModule<AccessPlugin<InferParams<PA>>, SA>;
+              post_save: TypedModule<PostSavePlugin, SP>;
+            }
+          >;
         };
       };
 
@@ -501,7 +531,9 @@ export function definePlugin(spec: any): DefinedPlugin<any> {
       if (!desc) continue;
       manifestStages[stage] = {
         configSchemaVersion: desc.configSchemaVersion,
-        configSchema: desc.configSchema ? clone(desc.configSchema) : emptySchema(),
+        configSchema: desc.configSchema
+          ? clone(desc.configSchema)
+          : emptySchema(),
         ...(stage === "upload" || stage === "access"
           ? {
               paramsSchema: desc.paramsSchema
@@ -525,7 +557,9 @@ export function definePlugin(spec: any): DefinedPlugin<any> {
     };
   }
 
-  const configSchema = spec.configSchema ? clone(spec.configSchema) : emptySchema();
+  const configSchema = spec.configSchema
+    ? clone(spec.configSchema)
+    : emptySchema();
   if (spec.kind === "storage") {
     return {
       manifest: {

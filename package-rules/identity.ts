@@ -1,4 +1,5 @@
-const RESERVED_WINDOWS_SEGMENT = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i;
+const RESERVED_WINDOWS_SEGMENT =
+  /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i;
 
 /** Lowercase dot/hyphen/underscore package identifier (1-100 chars, no trailing dot). */
 export function isValidPackageId(
@@ -53,7 +54,9 @@ export function isValidLogicalKey(key: unknown): key is string {
     key.length > 0 &&
     key.length <= 2048 &&
     !/[\\\x00-\x1f\x7f?#:]/.test(key) &&
-    key.split("/").every((segment) => !!segment && segment !== "." && segment !== "..")
+    key
+      .split("/")
+      .every((segment) => !!segment && segment !== "." && segment !== "..")
   );
 }
 

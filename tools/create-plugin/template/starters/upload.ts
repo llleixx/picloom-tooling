@@ -42,16 +42,27 @@ export default definePlugin({
         const { sharp } = services.images;
         return {
           async process(input, ctx) {
-            if (!["image/jpeg", "image/png", "image/webp"].includes(input.file.metadata.mimeType ?? "")) {
+            if (
+              !["image/jpeg", "image/png", "image/webp"].includes(
+                input.file.metadata.mimeType ?? "",
+              )
+            ) {
               return { status: "unsupported" };
             }
             const width = input.params.width ?? config.width;
             const bytes = await input.file.readBytes();
-            const image = sharp(bytes, { limitInputPixels: input.limits.maxPixels })
+            const image = sharp(bytes, {
+              limitInputPixels: input.limits.maxPixels,
+            })
               .rotate()
               .resize({ width, withoutEnlargement: true });
-            const resized = await withAbortSignal(image, ctx.signal, () => image.toBuffer());
-            return { status: "replace", output: await input.writeOutput(resized) };
+            const resized = await withAbortSignal(image, ctx.signal, () =>
+              image.toBuffer(),
+            );
+            return {
+              status: "replace",
+              output: await input.writeOutput(resized),
+            };
           },
         };
       },

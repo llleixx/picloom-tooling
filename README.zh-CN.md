@@ -4,15 +4,15 @@
 
 独立维护插件和主题 SDK、开发工具与脚手架，使用 Bun workspace 管理。构建工具链或创建扩展项目不需要 Picloom 主仓库源码。
 
-| 包 | 目录 | 职责 |
-| --- | --- | --- |
-| `@picloom/plugin-sdk` | `plugin-sdk/` | `definePlugin`、公共协议、错误，以及 `/fs`、`/http`、`/scan`、`/testing` 辅助模块 |
-| `@picloom/theme-sdk` | `theme-sdk/` | `defineTheme`、浏览器主题协议与 `/vue` 响应式辅助函数（`useTheme`） |
-| `@picloom/package-rules` | `package-rules/` | 宿主与工具共享的清单／Schema 校验、多语言回退和草稿初始值规则 |
-| `@picloom/plugin-tools` | `tools/plugin-tools/` | 提取 `plugin.json`、打包入口／Worker／静态资源并生成插件 ZIP |
-| `@picloom/theme-tools` | `tools/theme-tools/` | 模拟预览、内置 Vite 构建、提取 `theme.json` 及生成主题 ZIP |
-| `@picloom/create-plugin` | `tools/create-plugin/` | 插件工程生成（支持 `--kind path\|storage\|upload\|access\|post-save`） |
-| `@picloom/create-theme` | `tools/create-theme/` | 主题工程生成 |
+| 包                       | 目录                   | 职责                                                                              |
+| ------------------------ | ---------------------- | --------------------------------------------------------------------------------- |
+| `@picloom/plugin-sdk`    | `plugin-sdk/`          | `definePlugin`、公共协议、错误，以及 `/fs`、`/http`、`/scan`、`/testing` 辅助模块 |
+| `@picloom/theme-sdk`     | `theme-sdk/`           | `defineTheme`、浏览器主题协议与 `/vue` 响应式辅助函数（`useTheme`）               |
+| `@picloom/package-rules` | `package-rules/`       | 宿主与工具共享的清单／Schema 校验、多语言回退和草稿初始值规则                     |
+| `@picloom/plugin-tools`  | `tools/plugin-tools/`  | 提取 `plugin.json`、打包入口／Worker／静态资源并生成插件 ZIP                      |
+| `@picloom/theme-tools`   | `tools/theme-tools/`   | 模拟预览、内置 Vite 构建、提取 `theme.json` 及生成主题 ZIP                        |
+| `@picloom/create-plugin` | `tools/create-plugin/` | 插件工程生成（支持 `--kind path\|storage\|upload\|access\|post-save`）            |
+| `@picloom/create-theme`  | `tools/create-theme/`  | 主题工程生成                                                                      |
 
 ## 创建扩展项目
 

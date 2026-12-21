@@ -4,15 +4,15 @@
 
 SDKs, build/preview tools and project generators for Picloom extension authors. This is an independent Bun workspace: building or creating a project does not require the Picloom application checkout.
 
-| Package | Source | Purpose |
-| --- | --- | --- |
-| `@picloom/plugin-sdk` | `plugin-sdk/` | `definePlugin`, typed contracts, errors, and `/fs`, `/http`, `/scan`, `/testing` helpers |
-| `@picloom/theme-sdk` | `theme-sdk/` | `defineTheme`, browser theme contracts, and `/vue` reactive helper (`useTheme`) |
-| `@picloom/package-rules` | `package-rules/` | Manifest/schema validation, localization fallback, and initial draft defaults shared with the host |
-| `@picloom/plugin-tools` | `tools/plugin-tools/` | Extract `plugin.json`, bundle entries/workers/assets, and package plugin ZIPs |
-| `@picloom/theme-tools` | `tools/theme-tools/` | Simulated preview, built-in Vite bundling, `theme.json` extraction, and theme ZIPs |
-| `@picloom/create-plugin` | `tools/create-plugin/` | Generate a standalone plugin (`--kind path\|storage\|upload\|access\|post-save`) |
-| `@picloom/create-theme` | `tools/create-theme/` | Generate a standalone theme |
+| Package                  | Source                 | Purpose                                                                                            |
+| ------------------------ | ---------------------- | -------------------------------------------------------------------------------------------------- |
+| `@picloom/plugin-sdk`    | `plugin-sdk/`          | `definePlugin`, typed contracts, errors, and `/fs`, `/http`, `/scan`, `/testing` helpers           |
+| `@picloom/theme-sdk`     | `theme-sdk/`           | `defineTheme`, browser theme contracts, and `/vue` reactive helper (`useTheme`)                    |
+| `@picloom/package-rules` | `package-rules/`       | Manifest/schema validation, localization fallback, and initial draft defaults shared with the host |
+| `@picloom/plugin-tools`  | `tools/plugin-tools/`  | Extract `plugin.json`, bundle entries/workers/assets, and package plugin ZIPs                      |
+| `@picloom/theme-tools`   | `tools/theme-tools/`   | Simulated preview, built-in Vite bundling, `theme.json` extraction, and theme ZIPs                 |
+| `@picloom/create-plugin` | `tools/create-plugin/` | Generate a standalone plugin (`--kind path\|storage\|upload\|access\|post-save`)                   |
+| `@picloom/create-theme`  | `tools/create-theme/`  | Generate a standalone theme                                                                        |
 
 ## Create an extension
 

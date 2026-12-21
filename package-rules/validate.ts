@@ -1,10 +1,6 @@
 import Ajv2020 from "ajv/dist/2020";
 import addFormats from "ajv-formats";
-import {
-  assetPath,
-  isValidPackageId,
-  isValidVersion,
-} from "./identity";
+import { assetPath, isValidPackageId, isValidVersion } from "./identity";
 import {
   assertPackageLocalization,
   assertSchemaFieldMessages,
@@ -126,8 +122,18 @@ export function valueSchema(
       maxLength: schema.maxLength ?? structure.maxLength ?? 10000,
     };
     for (const key of [
-      "minLength", "pattern", "format", "enum", "const",
-      "allOf", "anyOf", "oneOf", "not", "if", "then", "else",
+      "minLength",
+      "pattern",
+      "format",
+      "enum",
+      "const",
+      "allOf",
+      "anyOf",
+      "oneOf",
+      "not",
+      "if",
+      "then",
+      "else",
     ] as const) {
       if (schema[key] !== undefined) (stringRule as any)[key] = schema[key];
     }
@@ -173,7 +179,10 @@ export function valueSchema(
     const properties = { ...schema.properties };
     if (scenario === "theme" && schema.additionalProperties !== false) {
       for (const key of required) {
-        if (!Object.hasOwn(properties, key) && structure.properties?.[key]?.["x-localized"])
+        if (
+          !Object.hasOwn(properties, key) &&
+          structure.properties?.[key]?.["x-localized"]
+        )
           properties[key] = {};
       }
     }
@@ -191,10 +200,17 @@ export function valueSchema(
     );
   }
   if (schema.items) {
-    result.items = valueSchema(schema.items, mode, scenario, false, structure.items);
+    result.items = valueSchema(
+      schema.items,
+      mode,
+      scenario,
+      false,
+      structure.items,
+    );
   }
   if (scenario === "theme") {
-    const transform = (branch: Schema) => valueSchema(branch, mode, scenario, false, structure);
+    const transform = (branch: Schema) =>
+      valueSchema(branch, mode, scenario, false, structure);
     for (const key of ["if", "then", "else", "not"] as const) {
       if (result[key]) result[key] = transform(result[key]);
     }
@@ -205,10 +221,7 @@ export function valueSchema(
   return result;
 }
 
-const validatorCache = new WeakMap<
-  Schema,
-  Map<string, SchemaValidator>
->();
+const validatorCache = new WeakMap<Schema, Map<string, SchemaValidator>>();
 
 export function compileSchema(
   schema: Schema,
@@ -261,7 +274,11 @@ export function assertDeclaration(
         );
     };
     if (node.default !== undefined) {
-      check(node.default, valueSchema(node, "default", scenario, false), "Default");
+      check(
+        node.default,
+        valueSchema(node, "default", scenario, false),
+        "Default",
+      );
     }
     if (Array.isArray(node.enum)) {
       const base = { ...node };
@@ -323,14 +340,8 @@ export function assertLocalDirectory(
 
 function assertMaxFileBytes(value: unknown): number | undefined {
   if (value === undefined) return undefined;
-  if (
-    typeof value !== "number" ||
-    !Number.isSafeInteger(value) ||
-    value <= 0
-  )
-    throw new DeclarationError(
-      "/maxFileBytes: Expected positive safe integer",
-    );
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value <= 0)
+    throw new DeclarationError("/maxFileBytes: Expected positive safe integer");
   return value;
 }
 
@@ -343,7 +354,9 @@ function assertPlainRecord(v: unknown, label: string): Record<string, unknown> {
 function parseAuthor(author: unknown): string | undefined {
   if (author === undefined) return undefined;
   if (typeof author !== "string" || !author.trim() || author.length > 200)
-    throw new DeclarationError("/author: Expected 1-200 non-whitespace characters");
+    throw new DeclarationError(
+      "/author: Expected 1-200 non-whitespace characters",
+    );
   return author.trim();
 }
 
@@ -415,7 +428,9 @@ function validateStageDeclaration(
     configSchemaVersion: desc.configSchemaVersion,
     configSchema,
     ...(paramsSchema !== undefined ? { paramsSchema } : {}),
-    ...(desc.cacheable !== undefined ? { cacheable: desc.cacheable as boolean } : {}),
+    ...(desc.cacheable !== undefined
+      ? { cacheable: desc.cacheable as boolean }
+      : {}),
   };
 }
 
@@ -472,10 +487,18 @@ export function validatePluginManifest(
   if ("capabilities" in raw)
     throw new DeclarationError("/capabilities: Unknown manifest field");
   if (kind === "processor") {
-    if ("localDirectory" in raw || "maxFileBytes" in raw || "configSchema" in raw)
-      throw new DeclarationError("/: Processor configuration belongs in stages");
+    if (
+      "localDirectory" in raw ||
+      "maxFileBytes" in raw ||
+      "configSchema" in raw
+    )
+      throw new DeclarationError(
+        "/: Processor configuration belongs in stages",
+      );
     const rawStages = assertPlainRecord(raw.stages, "stages");
-    const entries = Object.entries(rawStages).filter(([, v]) => v !== undefined);
+    const entries = Object.entries(rawStages).filter(
+      ([, v]) => v !== undefined,
+    );
     if (!entries.length)
       throw new DeclarationError("/stages: At least one stage is required");
     const stages: Partial<Record<Stage, StageManifest>> = {};
@@ -509,7 +532,10 @@ export function validatePluginManifest(
     const ld = assertPlainRecord(raw.localDirectory, "localDirectory");
     if (Object.keys(ld).some((k) => k !== "configPath"))
       throw new DeclarationError("/localDirectory: Unexpected property");
-    localDirectory = assertLocalDirectory(ld.configPath, descriptor.configSchema);
+    localDirectory = assertLocalDirectory(
+      ld.configPath,
+      descriptor.configSchema,
+    );
   }
   const maxFileBytes = assertMaxFileBytes(raw.maxFileBytes);
   return {
@@ -537,25 +563,34 @@ export function validateThemeManifest(
   assertPackageLocalization(raw);
 
   const rawPages = assertPlainRecord(raw.pages, "pages");
-  const pageEntries = Object.entries(rawPages).filter(([, v]) => v !== undefined);
+  const pageEntries = Object.entries(rawPages).filter(
+    ([, v]) => v !== undefined,
+  );
   if (
     !pageEntries.length ||
     pageEntries.some(([k]) => !["home", "login"].includes(k))
   )
     throw new DeclarationError("/pages: Declare home and/or login pages");
 
-  const checkStyles = (value: unknown, location: string): string[] | undefined => {
+  const checkStyles = (
+    value: unknown,
+    location: string,
+  ): string[] | undefined => {
     if (value === undefined) return undefined;
     if (
       !Array.isArray(value) ||
-      value.some((p) => typeof p !== "string" || !assetPath(p) || !p.endsWith(".css"))
+      value.some(
+        (p) => typeof p !== "string" || !assetPath(p) || !p.endsWith(".css"),
+      )
     )
       throw new DeclarationError(`${location}: Expected safe .css paths`);
     return [...value];
   };
 
   const styles = checkStyles(raw.styles, "/styles");
-  const pages: Partial<Record<ThemePage, { entry: string; styles?: string[] }>> = {};
+  const pages: Partial<
+    Record<ThemePage, { entry: string; styles?: string[] }>
+  > = {};
   for (const [key, pageVal] of pageEntries) {
     const p = assertPlainRecord(pageVal, `page ${key}`);
     if (
@@ -583,7 +618,9 @@ export function validateThemeManifest(
   }
 
   const configSchema = cloneJson(
-    schemaOrEmpty(raw.configSchema as (FieldSchema & { type: "object" }) | undefined),
+    schemaOrEmpty(
+      raw.configSchema as (FieldSchema & { type: "object" }) | undefined,
+    ),
   ) as FieldSchema & { type: "object" };
   assertSchema(configSchema, "/configSchema", "theme");
   if (configSchema.type !== "object")
@@ -615,7 +652,9 @@ export function validateThemeConfig(
   schema: FieldSchema | undefined,
   input: unknown,
   options: { initialize?: boolean } = {},
-): { ok: true; value: Config } | { ok: false; errors: Array<{ path: string; message: string }> } {
+):
+  | { ok: true; value: Config }
+  | { ok: false; errors: Array<{ path: string; message: string }> } {
   const rule = schemaOrEmpty(schema);
   const candidate = options.initialize
     ? initialConfig(rule, input as Config | undefined)

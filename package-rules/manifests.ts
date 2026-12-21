@@ -40,14 +40,13 @@ export interface ProcessorPluginManifest extends PluginBaseManifest<"processor">
   stages: Partial<Record<Stage, StageManifest>>;
 }
 
-export type PluginManifest<K extends PluginKind = PluginKind> =
-  K extends "path"
-    ? PathPluginManifest
-    : K extends "storage"
-      ? StoragePluginManifest
-      : K extends "processor"
-        ? ProcessorPluginManifest
-        : PathPluginManifest | StoragePluginManifest | ProcessorPluginManifest;
+export type PluginManifest<K extends PluginKind = PluginKind> = K extends "path"
+  ? PathPluginManifest
+  : K extends "storage"
+    ? StoragePluginManifest
+    : K extends "processor"
+      ? ProcessorPluginManifest
+      : PathPluginManifest | StoragePluginManifest | ProcessorPluginManifest;
 
 export type ThemePage = "home" | "login";
 

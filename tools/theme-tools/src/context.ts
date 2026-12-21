@@ -228,12 +228,13 @@ export function createPreview(
     emit();
   }
   motion.addEventListener("change", appearance);
-  const organizationItems: Record<"tags" | "collections", OrganizationItem[]> = {
-    tags: [{ id: "mock-tag", name: "Sample tag / 示例标签" }],
-    collections: [
-      { id: "mock-collection", name: "Sample collection / 示例集合" },
-    ],
-  };
+  const organizationItems: Record<"tags" | "collections", OrganizationItem[]> =
+    {
+      tags: [{ id: "mock-tag", name: "Sample tag / 示例标签" }],
+      collections: [
+        { id: "mock-collection", name: "Sample collection / 示例集合" },
+      ],
+    };
 
   const ctx: ThemeContext = {
     apiVersion: 1,
@@ -338,11 +339,7 @@ export function createPreview(
           try {
             const url = new URL(sourceUrl);
             if (!["http:", "https:"].includes(url.protocol)) throw Error();
-            add(
-              url.pathname.split("/").pop() || "remote-image",
-              0,
-              sourceUrl,
-            );
+            add(url.pathname.split("/").pop() || "remote-image", 0, sourceUrl);
           } catch {
             notify("Invalid image URL", "图片地址无效");
           }

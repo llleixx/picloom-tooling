@@ -44,15 +44,26 @@ export default definePlugin({
           async process(input, ctx) {
             const width = input.params.width ?? config.width;
             const file = await input.getFile();
-            if (!["image/jpeg", "image/png", "image/webp"].includes(file.metadata.mimeType ?? "")) {
+            if (
+              !["image/jpeg", "image/png", "image/webp"].includes(
+                file.metadata.mimeType ?? "",
+              )
+            ) {
               return { status: "unsupported" };
             }
             const bytes = await file.readBytes();
-            const image = sharp(bytes, { limitInputPixels: input.limits.maxPixels })
+            const image = sharp(bytes, {
+              limitInputPixels: input.limits.maxPixels,
+            })
               .rotate()
               .resize({ width, withoutEnlargement: true });
-            const resized = await withAbortSignal(image, ctx.signal, () => image.toBuffer());
-            return { status: "replace", output: await input.writeOutput(resized) };
+            const resized = await withAbortSignal(image, ctx.signal, () =>
+              image.toBuffer(),
+            );
+            return {
+              status: "replace",
+              output: await input.writeOutput(resized),
+            };
           },
         };
       },

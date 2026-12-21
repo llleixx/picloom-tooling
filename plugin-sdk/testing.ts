@@ -24,7 +24,8 @@ export function createMemoryFile(
 ): FileInput {
   const meta: Metadata = Object.freeze({
     mimeType: metadata.mimeType === undefined ? "image/png" : metadata.mimeType,
-    byteSize: metadata.byteSize === undefined ? bytes.byteLength : metadata.byteSize,
+    byteSize:
+      metadata.byteSize === undefined ? bytes.byteLength : metadata.byteSize,
     width: metadata.width ?? null,
     height: metadata.height ?? null,
     ...(metadata.animated !== undefined ? { animated: metadata.animated } : {}),
@@ -39,11 +40,11 @@ export function createMemoryFile(
     async readBytes(options) {
       signal?.throwIfAborted();
       options?.signal?.throwIfAborted();
-      if (options?.maxBytes !== undefined && bytes.byteLength > options.maxBytes) {
-        throw new PluginError(
-          "RESOURCE_LIMIT",
-          "File exceeds size limit",
-        );
+      if (
+        options?.maxBytes !== undefined &&
+        bytes.byteLength > options.maxBytes
+      ) {
+        throw new PluginError("RESOURCE_LIMIT", "File exceeds size limit");
       }
       return new Uint8Array(bytes);
     },
@@ -64,7 +65,9 @@ export function createTestOutputStore(signal?: AbortSignal) {
         const reader = source.getReader();
         const chunks: Uint8Array[] = [];
         let total = 0;
-        const abort = () => { void reader.cancel(signal?.reason).catch(() => {}); };
+        const abort = () => {
+          void reader.cancel(signal?.reason).catch(() => {});
+        };
         signal?.addEventListener("abort", abort, { once: true });
         try {
           for (;;) {
@@ -96,9 +99,12 @@ export function createTestOutputStore(signal?: AbortSignal) {
 export function createTestFileContext(
   overrides: Partial<FileContext> = {},
 ): FileContext {
-  const ownerId = overrides.ownerId !== undefined
-    ? overrides.ownerId
-    : overrides.origin ? overrides.origin.userId : "test-owner";
+  const ownerId =
+    overrides.ownerId !== undefined
+      ? overrides.ownerId
+      : overrides.origin
+        ? overrides.origin.userId
+        : "test-owner";
   return {
     id: overrides.id ?? "test-file-id",
     createdAt: overrides.createdAt ?? Date.now(),
@@ -123,9 +129,12 @@ export function createTestPipelineData(): PipelineData {
   };
 }
 
-export function createTestOrganization(ownerId: string | null = "test-owner"): OrganizationWriter {
+export function createTestOrganization(
+  ownerId: string | null = "test-owner",
+): OrganizationWriter {
   function requireOwner() {
-    if (ownerId === null) throw new Error("Organization requires a registered owner");
+    if (ownerId === null)
+      throw new Error("Organization requires a registered owner");
   }
   const tags = new Map<string, { id: string; name: string }>();
   const collections = new Map<string, { id: string; name: string }>();
@@ -161,9 +170,16 @@ export function createTestOrganization(ownerId: string | null = "test-owner"): O
   };
 }
 
-export function createTestContext(signal = new AbortController().signal, ownerId: string | null = "test-owner"): PipelineContext & {
+export function createTestContext(
+  signal = new AbortController().signal,
+  ownerId: string | null = "test-owner",
+): PipelineContext & {
   organization: OrganizationWriter;
-  logs: Array<{ level: string; event: string; fields?: Record<string, unknown> }>;
+  logs: Array<{
+    level: string;
+    event: string;
+    fields?: Record<string, unknown>;
+  }>;
 } {
   const logs: Array<{
     level: string;
@@ -191,7 +207,11 @@ export function createTestServices<
   } = {},
 ): InstanceServices<TSecrets> & {
   disposeWorkers(): void;
-  logs: Array<{ level: string; event: string; fields?: Record<string, unknown> }>;
+  logs: Array<{
+    level: string;
+    event: string;
+    fields?: Record<string, unknown>;
+  }>;
 } {
   function freeze(value: unknown) {
     if (value && typeof value === "object") {

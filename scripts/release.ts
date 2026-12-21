@@ -17,12 +17,7 @@ const scopedNamePattern = /^@picloom\/([a-z0-9-]+)$/;
 const commitHeaderPattern = /^([a-z]+)(?:\(([^)]+)\))?(!)?:\s*(.+)$/;
 
 type ChangelogCategory =
-  | "Added"
-  | "Changed"
-  | "Deprecated"
-  | "Removed"
-  | "Fixed"
-  | "Security";
+  "Added" | "Changed" | "Deprecated" | "Removed" | "Fixed" | "Security";
 
 const categoryOrder: ChangelogCategory[] = [
   "Added",
@@ -59,7 +54,13 @@ function classifyCommit(
     return "Security";
   }
   if (isBreaking) return "Changed";
-  if (scope && ["ci", "test", "tests", "docs", "release", "dev", "lint", "build"].includes(scope)) return null;
+  if (
+    scope &&
+    ["ci", "test", "tests", "docs", "release", "dev", "lint", "build"].includes(
+      scope,
+    )
+  )
+    return null;
   switch (type) {
     case "feat":
       return "Added";
@@ -92,7 +93,10 @@ export function compareSemver(a: string, b: string): number {
 export function resolvePackageTag(name: string, version: string) {
   const nameMatch = scopedNamePattern.exec(name);
   assert.ok(nameMatch?.[1], `Expected @picloom/* package name, got ${name}`);
-  assert.ok(semverPattern.test(version), `Expected X.Y.Z SemVer, got ${version}`);
+  assert.ok(
+    semverPattern.test(version),
+    `Expected X.Y.Z SemVer, got ${version}`,
+  );
   const shortName = nameMatch[1];
   return {
     shortName,
@@ -172,7 +176,8 @@ export function formatToolingReleaseNotes(input: {
     const bang = match[3];
     const summary = match[4]!;
     const isBreaking = Boolean(bang || bodyBreaking);
-    if (!isBreaking && type === "chore" && summary.startsWith("bump ")) continue;
+    if (!isBreaking && type === "chore" && summary.startsWith("bump "))
+      continue;
 
     const note =
       bodyBreaking && bodyBreaking.trim() !== summary.trim()

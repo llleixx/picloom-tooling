@@ -11,7 +11,10 @@ export default defineTheme({
   version: "1.0.0",
   defaultLocale: "en-US",
   messages: {
-    "en-US": { "package.name": "My theme", "package.description": "A gallery home page" },
+    "en-US": {
+      "package.name": "My theme",
+      "package.description": "A gallery home page",
+    },
   },
   pages: ["home"],
   mount(container, context) {

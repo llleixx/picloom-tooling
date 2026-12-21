@@ -94,7 +94,9 @@ function assertRuntimeModule(manifest: PluginManifest, mod: any) {
         desc[optionalHook] !== undefined &&
         typeof desc[optionalHook] !== "function"
       )
-        throw new Error(`Invalid ${optionalHook} on ${where}: expected function`);
+        throw new Error(
+          `Invalid ${optionalHook} on ${where}: expected function`,
+        );
     }
   };
   if (manifest.kind === "processor") {
@@ -112,7 +114,12 @@ async function compileAndValidate() {
   }
 
   const workerBundles = new Map<string, Uint8Array>();
-  if (await lstat("src/workers").then((s) => s.isDirectory(), () => false)) {
+  if (
+    await lstat("src/workers").then(
+      (s) => s.isDirectory(),
+      () => false,
+    )
+  ) {
     for (const file of (await readdir("src/workers")).sort()) {
       if (!file.endsWith(".ts") || file.endsWith(".d.ts")) continue;
       const workerRel = `workers/${file.slice(0, -3)}.js`;
@@ -180,7 +187,9 @@ export async function buildPlugin(): Promise<string> {
       throw new Error(`Plugin exceeds Picloom's ${MAX_ENTRIES} file limit`);
     }
     if (totalBytes > MAX_EXPANDED_BYTES) {
-      throw new Error("Plugin expanded content exceeds Picloom's 400 MiB limit");
+      throw new Error(
+        "Plugin expanded content exceeds Picloom's 400 MiB limit",
+      );
     }
     entries[archivePath] = bytes;
   };

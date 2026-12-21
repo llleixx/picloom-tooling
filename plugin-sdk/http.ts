@@ -1,7 +1,10 @@
 import type { FileInput } from "./api";
 import { PluginError } from "./errors";
 
-export function timeoutSignal(signal: AbortSignal, timeoutMs: number): AbortSignal {
+export function timeoutSignal(
+  signal: AbortSignal,
+  timeoutMs: number,
+): AbortSignal {
   return AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]);
 }
 
@@ -20,7 +23,10 @@ export function safeHttpUrl(
   }
   const allowed = options.httpsOnly ? ["https:"] : ["http:", "https:"];
   if (!allowed.includes(url.protocol) || url.username || url.password)
-    throw new PluginError("INVALID_DATA", "Unsupported or credential-bearing URL");
+    throw new PluginError(
+      "INVALID_DATA",
+      "Unsupported or credential-bearing URL",
+    );
   for (const secret of options.redactTokens ?? []) {
     if (!secret) continue;
     let decoded = url.href;

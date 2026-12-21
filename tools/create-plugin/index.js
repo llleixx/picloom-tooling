@@ -74,7 +74,10 @@ if (args.length === 1 && ["--help", "-h"].includes(args[0])) {
       const starterSource = await readFile(starterPath, "utf8");
       await writeFile(
         resolve(target, "src/index.ts"),
-        starterSource.replace('id: "example.my-plugin"', `id: ${JSON.stringify(id)}`),
+        starterSource.replace(
+          'id: "example.my-plugin"',
+          `id: ${JSON.stringify(id)}`,
+        ),
       );
       const packagePath = resolve(target, "package.json");
       const pkg = JSON.parse(await readFile(packagePath, "utf8"));

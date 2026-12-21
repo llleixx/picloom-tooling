@@ -53,7 +53,9 @@ export default definePlugin({
       },
       async read({ storageKey, locator }, ctx) {
         const key =
-          locator && typeof locator === "object" && typeof locator.key === "string"
+          locator &&
+          typeof locator === "object" &&
+          typeof locator.key === "string"
             ? locator.key
             : storageKey;
         const path = await safePath(root, key);
@@ -68,8 +70,15 @@ export default definePlugin({
       },
       async delete({ locator }, { signal }) {
         signal.throwIfAborted();
-        if (!locator || typeof locator !== "object" || typeof locator.key !== "string")
-          throw new PluginError("INVALID_INPUT", "Missing confirmed local locator");
+        if (
+          !locator ||
+          typeof locator !== "object" ||
+          typeof locator.key !== "string"
+        )
+          throw new PluginError(
+            "INVALID_INPUT",
+            "Missing confirmed local locator",
+          );
         await remove(await safePath(root, locator.key));
       },
     };

@@ -1,21 +1,10 @@
 export type Json =
-  | null
-  | boolean
-  | number
-  | string
-  | Json[]
-  | { [key: string]: Json };
+  null | boolean | number | string | Json[] | { [key: string]: Json };
 
 export type Config = Record<string, Json>;
 
 export type SchemaType =
-  | "object"
-  | "array"
-  | "string"
-  | "number"
-  | "integer"
-  | "boolean"
-  | "null";
+  "object" | "array" | "string" | "number" | "integer" | "boolean" | "null";
 
 export type SchemaFormat =
   | "date"
@@ -85,18 +74,17 @@ export interface SchemaConstraint
   "x-localized"?: never;
 }
 
-export interface FieldSchema
-  extends Omit<
-    SchemaConstraint,
-    | "type"
-    | "properties"
-    | "items"
-    | "default"
-    | "x-ui"
-    | "x-sensitive"
-    | "x-immutable"
-    | "x-localized"
-  > {
+export interface FieldSchema extends Omit<
+  SchemaConstraint,
+  | "type"
+  | "properties"
+  | "items"
+  | "default"
+  | "x-ui"
+  | "x-sensitive"
+  | "x-immutable"
+  | "x-localized"
+> {
   type: SchemaType;
   properties?: Record<string, FieldSchema>;
   items?: FieldSchema;
@@ -128,8 +116,10 @@ export interface ParameterConstraint
   "x-localized"?: never;
 }
 
-export interface ParameterSchema
-  extends Omit<ParameterConstraint, "type" | "default" | "x-ui"> {
+export interface ParameterSchema extends Omit<
+  ParameterConstraint,
+  "type" | "default" | "x-ui"
+> {
   type: ParameterType;
   default?: ParameterValue;
   "x-ui"?: FieldHint;
@@ -318,7 +308,10 @@ export function initialValue(schema: Schema, value?: Json): Json | undefined {
   return seed === undefined ? undefined : cloneJson(seed);
 }
 
-export function initialConfig(schema: Schema | undefined, value?: Config): Config {
+export function initialConfig(
+  schema: Schema | undefined,
+  value?: Config,
+): Config {
   const next = initialValue(schemaOrEmpty(schema), value);
   return next && typeof next === "object" && !Array.isArray(next)
     ? (next as Config)
@@ -328,7 +321,9 @@ export function initialConfig(schema: Schema | undefined, value?: Config): Confi
 export function sameParameterConstraints(a: Schema, b: Schema): boolean {
   const strip = (rule: Schema) =>
     Object.fromEntries(
-      Object.entries(rule).filter(([key]) => !["x-ui", "default"].includes(key)),
+      Object.entries(rule).filter(
+        ([key]) => !["x-ui", "default"].includes(key),
+      ),
     ) as Json;
   return equalJson(strip(a), strip(b));
 }
@@ -582,10 +577,19 @@ function validateSchemaNode(
         throw new Error(`Invalid numeric constraint: ${key}`);
     }
   }
-  for (const key of ["minLength", "maxLength", "minItems", "maxItems"] as const) {
+  for (const key of [
+    "minLength",
+    "maxLength",
+    "minItems",
+    "maxItems",
+  ] as const) {
     if (key in schema) {
       const value = schema[key];
-      if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0)
+      if (
+        typeof value !== "number" ||
+        !Number.isSafeInteger(value) ||
+        value < 0
+      )
         throw new Error(`Invalid length constraint: ${key}`);
     }
   }

@@ -11,7 +11,5 @@
     "types": [],
     "skipLibCheck": true
   },
-  "include": [
-    "*.ts"
-  ]
+  "include": ["*.ts"]
 }

@@ -10,7 +10,8 @@ export default defineTheme({
   messages: {
     "en-US": {
       "package.name": "Default theme",
-      "profiles.required": "No usable default upload profile. Please select a profile.",
+      "profiles.required":
+        "No usable default upload profile. Please select a profile.",
       "themes.auto": "System",
       "themes.language": "Language",
       "themes.mode": "Appearance",
@@ -47,14 +48,17 @@ export default defineTheme({
       "uploads.limit": "Up to {size} per file",
       "uploads.progress": "Uploading {progress}%",
       "uploads.result": "Upload result",
-      "users.guestUnavailable": "Guest uploads are unavailable. Sign in to upload.",
-      "users.noProfiles": "No upload profiles available. Contact an administrator.",
+      "users.guestUnavailable":
+        "Guest uploads are unavailable. Sign in to upload.",
+      "users.noProfiles":
+        "No upload profiles available. Contact an administrator.",
       "organization.title": "Tags & collections",
       "organization.tags": "Tags",
       "organization.collections": "Collections",
       "organization.search": "Search or enter a name",
       "organization.create": "Create",
-      "organization.queueHint": "Selections are fixed when each image enters the queue.",
+      "organization.queueHint":
+        "Selections are fixed when each image enters the queue.",
     },
     "zh-CN": {
       "package.name": "默认主题",

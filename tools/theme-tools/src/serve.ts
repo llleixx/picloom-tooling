@@ -2,11 +2,16 @@ import { createServer, mergeConfig, type Alias, type Plugin } from "vite";
 import { resolve } from "node:path";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { assetPath, initialConfig } from "./helpers";
-import { validateThemeConfig, validateThemeManifest } from "@picloom/package-rules/validate";
+import {
+  validateThemeConfig,
+  validateThemeManifest,
+} from "@picloom/package-rules/validate";
 import type { ThemeManifest } from "@picloom/package-rules";
 import { themeViteConfig } from "./vite-defaults";
 
-async function loadSourceManifest(aliases: readonly Alias[]): Promise<ThemeManifest> {
+async function loadSourceManifest(
+  aliases: readonly Alias[],
+): Promise<ThemeManifest> {
   const built = await Bun.build({
     entrypoints: [resolve("src/index.ts")],
     target: "bun",
@@ -21,8 +26,14 @@ async function loadSourceManifest(aliases: readonly Alias[]): Promise<ThemeManif
                 ? path === find || path.startsWith(find + "/")
                 : find.test(path),
             );
-            const target = alias ? path.replace(alias.find, alias.replacement) : path;
-            if (/\.(?:vue|css|scss|sass|less|styl|svg|png|jpe?g|webp|gif|avif|woff2?|ttf|eot)$/i.test(target))
+            const target = alias
+              ? path.replace(alias.find, alias.replacement)
+              : path;
+            if (
+              /\.(?:vue|css|scss|sass|less|styl|svg|png|jpe?g|webp|gif|avif|woff2?|ttf|eot)$/i.test(
+                target,
+              )
+            )
               return { path: target, namespace: "stub" };
             if (alias) return { path: Bun.resolveSync(target, importer) };
           });
@@ -121,7 +132,9 @@ export async function preview(args = process.argv.slice(2)) {
       const input = JSON.parse(await readFile("dev/config.json", "utf8"));
       const result = validateThemeConfig(manifest.configSchema, input);
       if (!result.ok) {
-        const details = result.errors.map(({ path, message }) => `${path}: ${message}`).join(", ");
+        const details = result.errors
+          .map(({ path, message }) => `${path}: ${message}`)
+          .join(", ");
         throw Error(`Invalid dev/config.json: ${details}`);
       }
       const config = result.value;
@@ -179,18 +192,20 @@ export async function preview(args = process.argv.slice(2)) {
   };
 
   const config = await themeViteConfig("serve", {});
-  const server = await createServer(mergeConfig(config, {
-    appType: "mpa",
-    plugins: [plugin],
-    publicDir: production ? false : "public",
-    server: {
-      fs: { allow: [process.cwd(), sdkDirectory] },
-      host: "127.0.0.1",
-      port,
-      strictPort: true,
-      watch: { usePolling: true, interval: 150 },
-    },
-  }));
+  const server = await createServer(
+    mergeConfig(config, {
+      appType: "mpa",
+      plugins: [plugin],
+      publicDir: production ? false : "public",
+      server: {
+        fs: { allow: [process.cwd(), sdkDirectory] },
+        host: "127.0.0.1",
+        port,
+        strictPort: true,
+        watch: { usePolling: true, interval: 150 },
+      },
+    }),
+  );
 
   await server.listen();
   console.log(
