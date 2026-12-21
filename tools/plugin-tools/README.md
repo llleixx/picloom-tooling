@@ -1,7 +1,7 @@
 # @picloom/plugin-tools
 
 Build and validate Picloom plugins with Bun 1.5.0+.
-Install with `bun add --dev @picloom/plugin-tools@0.2.1`.
+Install with `bun add --dev @picloom/plugin-tools@0.2.2`.
 
 ```json
 {
@@ -21,7 +21,7 @@ Bun/Node builtins remain external; ordinary dependencies and SDK helpers are bun
 
 ## 中文
 
-使用 Bun 1.5.0+ 构建和校验 Picloom 插件。通过 `bun add --dev @picloom/plugin-tools@0.2.1` 安装，提供 CLI 命令 `picloom-plugin build` 与 `picloom-plugin check`：
+使用 Bun 1.5.0+ 构建和校验 Picloom 插件。通过 `bun add --dev @picloom/plugin-tools@0.2.2` 安装，提供 CLI 命令 `picloom-plugin build` 与 `picloom-plugin check`：
 
 - 从 `src/index.ts` 的 `definePlugin({...})` 默认导出提取静态元数据生成 `plugin.json`，并将入口与依赖打包为 `index.js`。
 - 将可选的 `src/workers/*.ts` 打包为 `workers/*.js`，并写入 `plugin.json#workers` 供 `services.package.createWorker(...)` 调用。

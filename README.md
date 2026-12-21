@@ -19,9 +19,9 @@ SDKs, build/preview tools and project generators for Picloom extension authors. 
 Use the npm creators directly; no checkout of this repository is required:
 
 ```sh
-bun create @picloom/plugin@0.2.1 ./my-plugin
+bun create @picloom/plugin@0.2.2 ./my-plugin
 # Optional: --kind path|storage|upload|access|post-save
-bun create @picloom/theme@0.2.1 ./my-theme
+bun create @picloom/theme@0.2.2 ./my-theme
 ```
 
 `@picloom/plugin` scaffolds a date-path plugin by default, or pass `--kind` to choose `path`, `storage`, `upload`, `access`, or `post-save`. Enter the generated directory and run `bun install`, then `bun run typecheck` and `bun run build` separately. Themes also support `bun run dev` and `bun run preview`.

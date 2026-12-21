@@ -3,7 +3,7 @@
 Create a standalone Picloom Vue 3 theme with Bun 1.5.0+.
 
 ```sh
-bun create @picloom/theme@0.2.1 ./my-theme
+bun create @picloom/theme@0.2.2 ./my-theme
 cd my-theme
 bun install
 bun run dev
