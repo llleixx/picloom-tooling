@@ -19,8 +19,10 @@ jobs:
           bun-version: 1.5.0
       - run: bun install --frozen-lockfile
       - run: bun run build
+      - run: bun run fmt:check
+      - run: bun run lint
       - run: bun run typecheck
-      - run: bun test ./tests
+      - run: bun run test
   result:
     name: Verify result
     if: ${{ always() }}

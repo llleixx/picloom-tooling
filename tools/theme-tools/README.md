@@ -6,6 +6,7 @@ Install with `bun add --dev @picloom/theme-tools@0.2.2`.
 ```json
 {
   "dev": "bun --bun picloom-theme dev",
+  "typecheck": "bun check --no-script --runExternalCode",
   "build": "bun --bun picloom-theme build",
   "preview": "bun --bun picloom-theme preview",
   "check": "bun --bun picloom-theme check"

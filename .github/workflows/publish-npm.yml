@@ -43,8 +43,10 @@ jobs:
         run: bun scripts/release.ts prepare "${{ inputs.package }}"
       - run: bun install --frozen-lockfile
       - run: bun run build
+      - run: bun run fmt:check
+      - run: bun run lint
       - run: bun run typecheck
-      - run: bun test ./tests
+      - run: bun run test
       - name: Pack selected workspace
         working-directory: ${{ inputs.package }}
         run: bun pm pack --ignore-scripts --filename "$RUNNER_TEMP/package.tgz"

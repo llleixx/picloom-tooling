@@ -278,7 +278,7 @@ export function assertDeclaration(
 export function validConfigPointer(path: unknown): path is string {
   return (
     typeof path === "string" &&
-    /^\/(?:[^~\/]|~[01])+(?:\/(?:[^~\/]|~[01])+)*$/.test(path) &&
+    /^\/(?:[^~/]|~[01])+(?:\/(?:[^~/]|~[01])+)*$/.test(path) &&
     !path
       .split("/")
       .slice(1)

@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "bun --bun picloom-theme dev",
     "check": "bun --bun picloom-theme check",
-    "typecheck": "bun --bun vue-tsc --noEmit",
+    "typecheck": "bun check --no-script --runExternalCode",
     "build": "bun --bun picloom-theme build",
     "preview": "bun --bun picloom-theme preview"
   },
@@ -20,9 +20,8 @@
     "@types/bun": "1.5.0",
     "@vitejs/plugin-vue": "6.1.1",
     "tailwindcss": "4.3.5",
-    "typescript": "6.0.3",
     "vite": "8.4.1",
-    "vue": "3.5.47",
-    "vue-tsc": "3.3.14"
+    "vize": "0.925.0",
+    "vue": "3.5.47"
   }
 }

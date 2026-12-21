@@ -1,7 +1,6 @@
 import {
   DeclarationError,
   schemaEntries,
-  type FieldHint,
   type Json,
   type Schema,
 } from "./schema";

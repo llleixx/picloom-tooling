@@ -20,10 +20,13 @@
     "build:plugin-tools": "bun run --cwd tools/plugin-tools build",
     "build:theme-tools": "bun run --cwd tools/theme-tools build",
     "build:create-theme": "bun run --cwd tools/create-theme build",
-    "typecheck": "tsc --noEmit",
-    "test": "bun test ./tests",
+    "typecheck": "bun check --no-script",
+    "test": "bun test --parallel --no-orphans ./tests",
     "dev:sync": "bun scripts/sync.ts",
-    "dev:registry": "bun scripts/sync.ts --registry"
+    "dev:registry": "bun scripts/sync.ts --registry",
+    "lint": "bun lint --no-script --max-warnings=0 package-rules plugin-sdk theme-sdk tools scripts tests",
+    "fmt": "bun fmt --no-script",
+    "fmt:check": "bun fmt --no-script --check"
   },
   "devDependencies": {
     "@types/bun": "1.5.0",

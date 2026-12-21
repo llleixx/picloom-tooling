@@ -4,7 +4,6 @@ import { pathToFileURL } from "node:url";
 import sharp from "sharp";
 import type {
   Config,
-  Context,
   FileContext,
   FileInput,
   InstanceServices,

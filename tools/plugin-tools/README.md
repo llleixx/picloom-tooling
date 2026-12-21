@@ -5,7 +5,7 @@ Install with `bun add --dev @picloom/plugin-tools@0.2.2`.
 
 ```json
 {
-  "typecheck": "bun run --bun tsc --noEmit",
+  "typecheck": "bun check --no-script",
   "build": "bun --bun picloom-plugin build",
   "check": "bun --bun picloom-plugin check"
 }

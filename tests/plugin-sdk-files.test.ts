@@ -38,7 +38,7 @@ test("paths allow dot-prefixed names while rejecting traversal and symlinks", as
 });
 
 test("a required object with only optional secrets can be absent from readSecrets", async () => {
-  const schema = {
+  const _schema = {
     type: "object",
     properties: {
       connection: {
@@ -52,7 +52,7 @@ test("a required object with only optional secrets can be absent from readSecret
     },
     required: ["connection"],
   } as const;
-  type Secrets = InferSecretConfig<typeof schema>;
+  type Secrets = InferSecretConfig<typeof _schema>;
   expectTypeOf<Secrets>().toEqualTypeOf<{
     readonly connection?: { readonly token?: string };
   }>();
@@ -168,10 +168,10 @@ test("processor definitions retain the declared stages, public config and parame
       },
     },
   });
-  const create = plugin.module.stages.upload.createInstance;
+  const _create = plugin.module.stages.upload.createInstance;
   expectTypeOf<keyof typeof plugin.module.stages>().toEqualTypeOf<"upload">();
-  expectTypeOf<Parameters<typeof create>[0]["config"]>().toEqualTypeOf<{ readonly size: number }>();
-  type Process = Awaited<ReturnType<typeof create>>["process"];
+  expectTypeOf<Parameters<typeof _create>[0]["config"]>().toEqualTypeOf<{ readonly size: number }>();
+  type Process = Awaited<ReturnType<typeof _create>>["process"];
   expectTypeOf<Parameters<Process>[0]["params"]>().toEqualTypeOf<{ readonly mode?: string }>();
 });
 
