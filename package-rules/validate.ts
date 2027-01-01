@@ -22,6 +22,7 @@ import {
   type Schema,
 } from "./schema";
 import type {
+  ManualProcessing,
   PluginKind,
   PluginManifest,
   Stage,
@@ -360,6 +361,44 @@ function parseAuthor(author: unknown): string | undefined {
   return author.trim();
 }
 
+function validateParamsSchema(raw: unknown, path: string): ParamsSchema {
+  const schema = cloneJson(raw as ParamsSchema);
+  assertParamsSchema(schema);
+  assertDeclaration(schema, path, "params");
+  return schema;
+}
+
+function validateManual(raw: unknown, stage: Stage | null): ManualProcessing {
+  const path = stage ? `/stages/${stage}/manual` : "/manual";
+  if (stage !== "post_save")
+    throw new DeclarationError(`${path}: manual requires the post_save stage`);
+  const input = assertPlainRecord(raw, path);
+  if (
+    (input.kind !== "transform" && input.kind !== "organize") ||
+    typeof input.direct !== "boolean" ||
+    typeof input.external !== "boolean" ||
+    Object.keys(input).some(
+      (key) => !["kind", "direct", "external", "paramsSchema"].includes(key),
+    )
+  )
+    throw new DeclarationError(
+      `${path}: Invalid manual processing declaration`,
+    );
+  return {
+    kind: input.kind,
+    direct: input.direct,
+    external: input.external,
+    ...(input.paramsSchema !== undefined
+      ? {
+          paramsSchema: validateParamsSchema(
+            input.paramsSchema,
+            `${path}/paramsSchema`,
+          ),
+        }
+      : {}),
+  };
+}
+
 function validateStageDeclaration(
   catalog: Parameters<typeof assertSchemaFieldMessages>[0],
   raw: unknown,
@@ -408,9 +447,10 @@ function validateStageDeclaration(
       throw new DeclarationError(
         `${prefix}/paramsSchema: Request parameters require upload or access stage`,
       );
-    paramsSchema = cloneJson(desc.paramsSchema as ParamsSchema);
-    assertParamsSchema(paramsSchema);
-    assertDeclaration(paramsSchema, `${prefix}/paramsSchema`, "params");
+    paramsSchema = validateParamsSchema(
+      desc.paramsSchema,
+      `${prefix}/paramsSchema`,
+    );
   } else if (stage === "upload" || stage === "access") {
     paramsSchema = schemaOrEmpty(undefined);
   }
@@ -422,9 +462,16 @@ function validateStageDeclaration(
       );
   }
 
-  assertSchemaFieldMessages(catalog, configSchema, paramsSchema);
+  const manual =
+    desc.manual === undefined ? undefined : validateManual(desc.manual, stage);
+  assertSchemaFieldMessages(
+    catalog,
+    configSchema,
+    manual?.paramsSchema ?? paramsSchema,
+  );
 
   return {
+    ...(manual ? { manual } : {}),
     configSchemaVersion: desc.configSchemaVersion,
     configSchema,
     ...(paramsSchema !== undefined ? { paramsSchema } : {}),
@@ -487,6 +534,10 @@ export function validatePluginManifest(
   if ("capabilities" in raw)
     throw new DeclarationError("/capabilities: Unknown manifest field");
   if (kind === "processor") {
+    if (raw.manual !== undefined)
+      throw new DeclarationError(
+        "/manual: manual requires the post_save stage",
+      );
     if (
       "localDirectory" in raw ||
       "maxFileBytes" in raw ||

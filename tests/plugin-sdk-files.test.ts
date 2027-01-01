@@ -7,6 +7,7 @@ import {
   definePlugin,
   PluginError,
   type InferSecretConfig,
+  type PostSaveProcessInput,
 } from "../plugin-sdk/index";
 import { decodeCursor, encodeCursor } from "../plugin-sdk/scan";
 import {
@@ -250,4 +251,92 @@ test("computed processor stages preserve their runtime declarations", () => {
     });
     expect(plugin.module.stages[stage]?.createInstance).toBeFunction();
   }
+});
+
+test("manual post-save parameters are inferred separately from fixed configuration", () => {
+  const plugin = definePlugin({
+    kind: "processor",
+    id: "example.manual",
+    version: "1.0.0",
+    defaultLocale: "en",
+    messages: { en: { "package.name": "Manual", tint: "Tint" } },
+    stages: {
+      post_save: {
+        configSchemaVersion: 1,
+        manual: {
+          kind: "transform",
+          direct: true,
+          external: false,
+          paramsSchema: {
+            type: "object",
+            properties: {
+              tint: {
+                type: "string",
+                enum: ["warm", "cool"],
+                "x-ui": { labelKey: "tint" },
+              },
+              count: { type: "integer" },
+            },
+          },
+        },
+        async createInstance() {
+          return {
+            async process(input) {
+              expectTypeOf(input.manual?.params.count).toEqualTypeOf<
+                number | undefined
+              >();
+              return { status: "pass" };
+            },
+          };
+        },
+      },
+    },
+  });
+  const manifest = plugin.manifest.stages.post_save;
+  expect(manifest.manual?.paramsSchema?.properties?.tint?.enum).toEqual([
+    "warm",
+    "cool",
+  ]);
+  expect(manifest).not.toHaveProperty("paramsSchema");
+  type Process = Awaited<
+    ReturnType<typeof plugin.module.stages.post_save.createInstance>
+  >["process"];
+  expectTypeOf<Parameters<Process>[0]["manual"]>().toEqualTypeOf<
+    | {
+        readonly params: {
+          readonly tint?: "warm" | "cool";
+          readonly count?: number;
+        };
+      }
+    | undefined
+  >();
+});
+
+test("existing post-save definitions keep accepting PostSaveProcessInput", () => {
+  const plugin = definePlugin({
+    kind: "processor",
+    id: "example.automatic",
+    version: "1.0.0",
+    defaultLocale: "en",
+    messages: { en: { "package.name": "Automatic" } },
+    stages: {
+      post_save: {
+        configSchemaVersion: 1,
+        async createInstance() {
+          return {
+            async process() {
+              return { status: "pass" };
+            },
+          };
+        },
+      },
+    },
+  });
+  expect(plugin.manifest.stages.post_save).not.toHaveProperty("manual");
+  type Process = Awaited<
+    ReturnType<typeof plugin.module.stages.post_save.createInstance>
+  >["process"];
+  expectTypeOf<
+    PostSaveProcessInput extends Parameters<Process>[0] ? true : false
+  >().toEqualTypeOf<true>();
 });

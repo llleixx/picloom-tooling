@@ -283,4 +283,107 @@ test("processor manifests derive supported stages and require a schema version f
   expect(() =>
     validatePluginManifest({ ...manifest, stages: { upload: {} } }),
   ).toThrow("configSchemaVersion");
+  expect(() =>
+    validatePluginManifest({
+      ...manifest,
+      manual: { kind: "transform", direct: true, external: false },
+    }),
+  ).toThrow("/manual:");
+});
+
+test("definePlugin preserves manual post-save processing and rejects misplaced declarations before extraction", () => {
+  const identity = {
+    id: "example.manual",
+    version: "1.0.0",
+    defaultLocale: "en",
+    messages: { en: { "package.name": "Manual" } },
+  } as const;
+  const stage = {
+    configSchemaVersion: 1,
+    async createInstance() {
+      throw new Error("Unused");
+    },
+  };
+  const manual = { kind: "transform", direct: true, external: false } as const;
+  const composed = { ...stage, manual };
+  const processor = { ...identity, kind: "processor" } as const;
+  const plugin = definePlugin({
+    ...processor,
+    stages: { post_save: composed },
+  });
+  expect(validatePluginManifest(plugin.manifest)).toMatchObject({
+    stages: { post_save: { manual } },
+  });
+  expect(() =>
+    definePlugin({ ...processor, stages: { upload: composed } }),
+  ).toThrow("/stages/upload/manual:");
+  expect(() =>
+    definePlugin({ ...processor, stages: { access: composed } }),
+  ).toThrow("/stages/access/manual:");
+  const misplaced = { ...processor, manual, stages: { post_save: stage } };
+  expect(() => definePlugin(misplaced)).toThrow("/manual:");
+  const stages = { post_save: stage, manual };
+  expect(() =>
+    // @ts-expect-error A JavaScript plugin can put manual alongside post_save.
+    definePlugin({ ...processor, stages }),
+  ).toThrow("/stages/manual:");
+  for (const kind of ["path", "storage"] as const)
+    expect(() => definePlugin({ ...identity, kind, ...composed })).toThrow(
+      "/manual:",
+    );
+});
+
+test("only post-save stages may opt into declared manual processing", () => {
+  const declaration = (manual: unknown, stage = "post_save") =>
+    validatePluginManifest({
+      id: "example.batch",
+      version: "1.0.0",
+      apiVersion: 1,
+      kind: "processor",
+      entry: "index.js",
+      defaultLocale: "en",
+      messages: { en: { "package.name": "Batch", strength: "Strength" } },
+      stages: { [stage]: { configSchemaVersion: 1, manual } },
+    });
+  const manual = {
+    kind: "transform",
+    direct: true,
+    external: false,
+    paramsSchema: {
+      type: "object",
+      properties: {
+        amount: { type: "number", "x-ui": { labelKey: "strength" } },
+      },
+    },
+  };
+  expect(declaration(manual)).toMatchObject({
+    stages: { post_save: { manual } },
+  });
+  const presetOnly = { kind: "organize", direct: false, external: true };
+  expect(declaration(presetOnly)).toMatchObject({
+    stages: { post_save: { manual: presetOnly } },
+  });
+  for (const invalid of [
+    null,
+    {},
+    { ...manual, direct: 1 },
+    { ...manual, external: "true" },
+    { ...manual, kind: "notify" },
+    { ...manual, unknown: 0 },
+  ])
+    expect(() => declaration(invalid)).toThrow("manual");
+  for (const stage of ["upload", "access"])
+    expect(() => declaration(manual, stage)).toThrow("manual");
+  for (const field of [
+    { type: "array" },
+    { type: "string", "x-sensitive": true },
+    { type: "string", "x-ui": { labelKey: "missing" } },
+    { type: "integer", minimum: 1, default: 0 },
+  ])
+    expect(() =>
+      declaration({
+        ...manual,
+        paramsSchema: { type: "object", properties: { amount: field } },
+      }),
+    ).toThrow();
 });
