@@ -174,7 +174,9 @@ export interface PostSaveStepResult extends PostSaveResultFields {
   readonly completedAt: number;
 }
 
-export interface PostSaveProcessInput {
+export interface PostSaveProcessInput<P = Parameters> {
+  /** Only present for independent runs. Automatic pipelines retain their fixed configuration. */
+  readonly manual?: { readonly params: Readonly<P> };
   readonly operationId: string;
   readonly record: FileContext;
   readonly publicPath: string;
@@ -279,9 +281,9 @@ export interface AccessPlugin<P = Readonly<Parameters>> extends Runtime {
   ): Promise<ImageProcessResult>;
 }
 
-export interface PostSavePlugin extends Runtime {
+export interface PostSavePlugin<P = Parameters> extends Runtime {
   process(
-    input: PostSaveProcessInput,
+    input: PostSaveProcessInput<P>,
     context: PostSaveContext,
   ): Promise<PostSaveResult>;
 }
@@ -312,7 +314,17 @@ export interface InstanceServices<TSecrets = Config> {
 
 // --- Static Manifest & Pure Runtime Module ---
 
+export interface ManualProcessing<
+  P extends ParamsSchema | undefined = ParamsSchema,
+> {
+  kind: "transform" | "organize";
+  direct: boolean;
+  external: boolean;
+  paramsSchema?: P;
+}
+
 export interface StageManifest {
+  manual?: ManualProcessing;
   configSchemaVersion: number;
   configSchema: ConfigSchema;
   paramsSchema?: ParamsSchema;
@@ -422,6 +434,8 @@ type StageKeys<K extends string> = {
       : never;
 };
 
+type ManualParams<P> = [P] extends [undefined] ? Parameters : InferParams<P>;
+
 type TypedModule<R extends Runtime, S> = StageModule<
   R,
   InferFullConfig<S>,
@@ -449,6 +463,7 @@ export function definePlugin<
   const SA extends ConfigSchema<MessageKeyOf<M, DL>> | undefined = undefined,
   const PA extends ParamsSchema<MessageKeyOf<M, DL>> | undefined = undefined,
   const SP extends ConfigSchema<MessageKeyOf<M, DL>> | undefined = undefined,
+  const PM extends ParamsSchema<MessageKeyOf<M, DL>> | undefined = undefined,
 >(
   spec:
     | (IdentityInput<K & "path", M, DL> &
@@ -470,7 +485,11 @@ export function definePlugin<
             SA,
             MessageKeyOf<M, DL>
           > & { paramsSchema?: PA; cacheable?: boolean };
-          post_save?: DescriptorInput<PostSavePlugin, SP, MessageKeyOf<M, DL>>;
+          post_save?: DescriptorInput<
+            PostSavePlugin<ManualParams<PM>>,
+            SP,
+            MessageKeyOf<M, DL>
+          > & { manual?: ManualProcessing<PM> };
         };
       }),
 ): K extends "path"
@@ -493,13 +512,17 @@ export function definePlugin<
             {
               upload: TypedModule<UploadPlugin<InferParams<PU>>, SU>;
               access: TypedModule<AccessPlugin<InferParams<PA>>, SA>;
-              post_save: TypedModule<PostSavePlugin, SP>;
+              post_save: TypedModule<PostSavePlugin<ManualParams<PM>>, SP>;
             }
           >;
         };
       };
 
 export function definePlugin(spec: any): DefinedPlugin<any> {
+  const rejectManual = (path: string): never => {
+    throw new TypeError(`${path}: manual requires the post_save stage`);
+  };
+  if (spec.manual !== undefined) rejectManual("/manual");
   const emptySchema = () => ({
     type: "object" as const,
     properties: {},
@@ -524,11 +547,14 @@ export function definePlugin(spec: any): DefinedPlugin<any> {
   });
 
   if (spec.kind === "processor") {
+    if (spec.stages?.manual !== undefined) rejectManual("/stages/manual");
     const manifestStages: Partial<Record<Stage, StageManifest>> = {};
     const moduleStages: Record<string, StageModule<any>> = {};
     for (const stage of ["upload", "access", "post_save"] as const) {
       const desc = spec.stages?.[stage];
       if (!desc) continue;
+      if (stage !== "post_save" && desc.manual !== undefined)
+        rejectManual(`/stages/${stage}/manual`);
       manifestStages[stage] = {
         configSchemaVersion: desc.configSchemaVersion,
         configSchema: desc.configSchema
@@ -541,6 +567,7 @@ export function definePlugin(spec: any): DefinedPlugin<any> {
                 : emptySchema(),
             }
           : {}),
+        ...(desc.manual !== undefined ? { manual: clone(desc.manual) } : {}),
         ...(stage === "access" && desc.cacheable !== undefined
           ? { cacheable: desc.cacheable }
           : {}),

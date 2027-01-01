@@ -1,6 +1,6 @@
 {
   "name": "@picloom/create-plugin",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "Create a standalone Picloom plugin project",
   "license": "MIT",
   "type": "module",

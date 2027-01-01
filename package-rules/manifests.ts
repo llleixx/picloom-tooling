@@ -11,7 +11,15 @@ export interface PackageMetadata extends PackageLocalization {
 export type PluginKind = "path" | "storage" | "processor";
 export type Stage = "upload" | "access" | "post_save";
 
+export interface ManualProcessing {
+  kind: "transform" | "organize";
+  direct: boolean;
+  external: boolean;
+  paramsSchema?: ParamsSchema;
+}
+
 export interface StageManifest {
+  manual?: ManualProcessing;
   configSchemaVersion: number;
   configSchema: ConfigSchema;
   paramsSchema?: ParamsSchema;
